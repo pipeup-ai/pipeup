@@ -1,0 +1,234 @@
+<title>Asks in the page's look</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* One reading column of spec with mock pages; light only, like the Pipeup site. */
+:root{--ink:#2f3437;--strong:#111;--muted:#55544f;--faint:#7d7c76;--line:#d2d0c8;--bone:#f6f5f0;--paper:#fff;--violet:#534ab7;--tint:#f3f2fa;--new:#eef7ee;--newline:#2f7d4a;--old:#fbeeee;--oldline:#b3261e;
+--sans:"SF Pro Text",-apple-system,"Helvetica Neue",sans-serif;--serif:Georgia,"Times New Roman",serif;--mono:"SF Mono",ui-monospace,Menlo,monospace;color-scheme:light}
+body{background:var(--paper);color:var(--ink);font:15px/1.6 var(--sans)}
+main{max-width:900px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:28px;color:var(--strong);letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
+h2{font-size:19px;color:var(--strong);margin:48px 0 8px;text-wrap:balance}
+h3{font-size:15px;color:var(--strong);margin:24px 0 8px}
+p{max-width:68ch;margin:0 0 12px} .lede{color:var(--muted)}
+ul{padding-left:20px;max-width:68ch} li{margin:4px 0}
+code{font:12.5px/1.5 var(--mono);background:var(--bone);padding:1px 5px;border-radius:4px}
+.cap{font-size:13px;color:var(--faint);margin-top:8px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+.trio{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;align-items:start}
+.pair>div,.trio>div{min-width:0}
+.label{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin-bottom:8px}
+@media (max-width:720px){.pair,.trio{grid-template-columns:1fr}}
+
+/* A mock page: the author's own document. Designup's pages are a plain sans with a grey accent. */
+.page{border:1px solid var(--line);border-radius:10px;background:#fff;padding:18px 20px;font:15px/1.55 var(--serif);color:#222}
+.page p{margin:0 0 10px}
+.page.du{font-family:var(--sans);color:#1d1d1b}
+.page .req{display:flex;gap:10px;align-items:baseline;margin:0 0 6px}
+.page .req .id{flex:none;font:600 12px/1.6 var(--mono);color:var(--faint);min-width:52px}
+.page .qh{font-weight:500;margin:0 0 4px;color:#1d1d1b}
+
+/* The ask, box look (as built today), with its variables. */
+.ask{--a:var(--violet);--bg:color-mix(in srgb,var(--a) 7%,#fff);--bb:color-mix(in srgb,var(--a) 28%,#d2d0c8);--cb:var(--a);--cc:#fff;position:relative;margin:10px 0;padding:8px 12px;border-radius:8px;background:var(--bg);display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font:inherit}
+.ask .q{display:flex;align-items:center;gap:8px;font-weight:600;color:#111;min-width:0}
+.ask .mark{flex:none;width:18px;height:18px;color:var(--a)}
+.ask .opts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ask .b{display:inline-flex;align-items:center;min-height:28px;padding:2px 12px;border:1px solid var(--bb);border-radius:999px;background:#fff;font:13.5px/1 var(--sans);color:#2f3437}
+.ask .b.on{background:var(--cb);border-color:var(--cb);color:var(--cc)}
+.ask .field{flex:1 1 200px;display:flex;align-items:center;gap:8px;min-height:32px;border:1px solid color-mix(in srgb,var(--a) 22%,#c9c7c0);border-radius:6px;background:#fff;padding:3px 3px 3px 10px;font:13.5px/1.4 var(--sans);color:var(--faint);box-shadow:inset 0 1px 2px rgba(0,0,0,.05)}
+.ask .field>span:first-child{flex:1;min-width:0}
+.ask .send{flex:none;display:inline-flex;align-items:center;min-height:24px;padding:0 10px;border-radius:4px;background:color-mix(in srgb,var(--cb) 35%,#fff);color:var(--cc);font-size:12.5px;font-weight:600}
+.ask .ans{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font:13.5px/1.4 var(--sans);color:var(--muted)}
+.ask .ans b{color:#111;font-weight:600}
+.ask .ans a{color:var(--a);text-decoration:none}
+/* needed: a thin bar in the accent at the ask's start */
+.ask.needed::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:2px;background:var(--a)}
+.ask.box.needed{padding-left:16px}
+/* bare: no container, no tint, no question line; the controls after the author's own content */
+.ask.bare{--bg:none;padding:0;border-radius:0;margin:4px 0 12px}
+.ask.bare.needed{padding-left:11px}
+.ask.bare.needed::before{top:2px;bottom:2px}
+.ask.bare .mark{width:16px;height:16px}
+/* a grey accent: today it greys everything; proposed, the controls go full ink */
+.ask.grey{--a:#8a8a86}
+.ask.ink{--a:#8a8a86;--bg:none;--bb:#1d1d1b;--cb:#1d1d1b;--cc:#fff}
+.ask.ink .mark{color:#1d1d1b}
+.ask.ink .ans a{color:#1d1d1b;text-decoration:underline;text-underline-offset:3px}
+/* Designup's open-questions look: medium question, light buttons */
+.ask.du{--a:#1d1d1b;--bg:none;--bb:#c9c7c0;--cb:#1d1d1b;padding:0;margin:2px 0 14px}
+.ask.du .b{background:#f6f5f0;border-color:#e2e0d8}
+.ask.du.needed{padding-left:11px}
+.ask.du.needed::before{top:2px;bottom:2px;background:#1d1d1b}
+
+/* Code and tables */
+pre{border:1px solid var(--line);border-radius:10px;background:var(--bone);font:12.5px/1.6 var(--mono);padding:12px 16px;overflow-x:auto;margin:0 0 12px}
+.spec{border-left:3px solid var(--newline);background:var(--new);padding:10px 14px;border-radius:0 8px 8px 0;max-width:72ch}
+.spec p{margin:0 0 8px} .spec p:last-child{margin:0}
+table{border-collapse:collapse;width:100%;font-size:14px} th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top} th{color:var(--faint);font-weight:600;font-size:13px}
+td code{white-space:nowrap}
+.tw{overflow-x:auto}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mark" viewBox="0 0 20 20"><path d="M4 3.5h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z" fill="currentColor" opacity=".16"/><path d="M4 3.5h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M6.5 9h7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol></svg>
+<main>
+<h1>Asks in the page's look</h1>
+<p class="lede">The inline add-on's asks come in one look: a tinted box, Pipeup's mark, a bold question, then the controls. A page that already shows its questions gets them twice, a long list of asks reads like a form, and a grey accent makes the controls look turned off. This proposal gives the author two looks, a way to hide the question line, a named style for every visual decision and a named part for every element, and tells the page which asks still need an answer, all by attributes and CSS, with nothing an agent has to learn beyond the README.</p>
+<p class="cap">Version 1, 1 December 2026, from Designup's feedback (docs/feedback/inline-asks-customization.md). Spec §11b; note docs/design/ask-looks.md. For 1.2.</p>
+
+<h2>1. The problem, on Designup's pages</h2>
+<p>Designup reviews a functional spec. Each requirement is a row; under it, an agree ask. The row already is the question, so "Agree with FR-16?" says it again, in bold, in a tinted box. Its accent is a near-black grey, so the tint is grey and the buttons look disabled.</p>
+<div class="pair">
+<div><div class="label">Today</div>
+<div class="page du">
+<p class="req"><span class="id">FR-16</span><span>A reviewer can answer an ask without comment mode.</span></p>
+<div class="ask box grey"><span class="q"><svg class="mark"><use href="#mark"/></svg>Agree with FR-16?</span><span class="opts"><span class="b">Agree</span><span class="b">Needs change</span></span></div>
+<p class="req"><span class="id">FR-17</span><span>An answer is one ordinary comment, signed by the reviewer.</span></p>
+<div class="ask box grey"><span class="q"><svg class="mark"><use href="#mark"/></svg>Agree with FR-17?</span><span class="opts"><span class="b">Agree</span><span class="b">Needs change</span></span></div>
+</div></div>
+<div><div class="label">Proposed: bare, full ink</div>
+<div class="page du">
+<p class="req"><span class="id">FR-16</span><span>A reviewer can answer an ask without comment mode.</span></p>
+<div class="ask bare ink"><span class="opts"><svg class="mark"><use href="#mark"/></svg><span class="b">Agree</span><span class="b">Needs change</span></span></div>
+<p class="req"><span class="id">FR-17</span><span>An answer is one ordinary comment, signed by the reviewer.</span></p>
+<div class="ask bare ink"><span class="opts"><svg class="mark"><use href="#mark"/></svg><span class="b">Agree</span><span class="b">Needs change</span></span></div>
+</div></div>
+</div>
+<p class="cap">The words once, then the buttons. Pipeup's mark stays, small, at the start of the controls: the one sign that this is something to answer. A grey accent gives outlined, full-ink controls instead of grey ones.</p>
+
+<h2>2. Three looks, the same ask</h2>
+<p>The author chooses on the element. Nothing else about the ask changes: the same buttons, the same field, the same answer comment, the same keyboard, touch and screen-reader behaviour.</p>
+<div class="trio">
+<div><div class="label">box (default, today's)</div>
+<div class="page">
+<p>We plan to launch the new editor to every team in March.</p>
+<div class="ask box"><span class="q"><svg class="mark"><use href="#mark"/></svg>Should we launch in March?</span><span class="opts"><span class="b">Yes</span><span class="b">No</span></span></div>
+</div>
+<p class="cap"><code>data-pipeup-ask-look="box"</code>, or nothing. The author's content inside the ask is the fallback and is hidden.</p></div>
+<div><div class="label">bare</div>
+<div class="page">
+<p>We plan to launch the new editor to every team in March.</p>
+<p style="margin:0 0 2px">Should we launch in March?</p>
+<div class="ask bare"><span class="opts"><svg class="mark"><use href="#mark"/></svg><span class="b">Yes</span><span class="b">No</span></span></div>
+</div>
+<p class="cap"><code>data-pipeup-ask-look="bare"</code>. The author's content stays visible and is the question; the controls follow it. No box, no tint, no question line.</p></div>
+<div><div class="label">box, question hidden</div>
+<div class="page">
+<p>We plan to launch the new editor to every team in March.</p>
+<p class="qh" style="font-family:var(--serif)">Should we launch in March?</p>
+<div class="ask box"><span class="opts"><svg class="mark"><use href="#mark"/></svg><span class="b">Yes</span><span class="b">No</span></span></div>
+</div>
+<p class="cap"><code>data-pipeup-ask-label="hidden"</code>, in either look, for a page that sets the question in its own type.</p></div>
+</div>
+<div class="spec"><p><b>The question is still the question.</b> In every look, <code>data-pipeup-ask</code> names the ask: the group a screen reader announces, the words the panel and Copy comments show as "Asked:", what <code>pipeup read</code> lists, and what "Asked as" keeps when the words change. The look changes only what is drawn.</p></div>
+
+<h2>3. Designup's open questions: a quiet list</h2>
+<p>A page of questions, each needed. The host sets a medium-weight question in its own type, light buttons, and a thin bar while an ask still needs this reviewer's answer. The bar is Pipeup's own default for a needed ask; the host could draw its own from the state Pipeup sets on the element.</p>
+<div class="pair">
+<div><div class="label">Today</div>
+<div class="page du">
+<div class="ask box grey"><span class="q"><svg class="mark"><use href="#mark"/></svg>Is “Go through every comment” one journey or two?</span><span class="opts"><span class="b">One</span><span class="b">Two</span><span class="b">Other</span></span></div>
+<div class="ask box grey"><span class="q"><svg class="mark"><use href="#mark"/></svg>Should the agent reply in the page or by mail?</span><span class="opts"><span class="b">Page</span><span class="b">Mail</span></span></div>
+<div class="ask box grey"><span class="q"><svg class="mark"><use href="#mark"/></svg>What should we call the review step?</span><span class="field"><span>Type your answer</span><span class="send">Send</span></span></div>
+</div></div>
+<div><div class="label">Proposed</div>
+<div class="page du">
+<p class="qh">Is “Go through every comment” one journey or two?</p>
+<div class="ask du needed"><span class="opts"><svg class="mark"><use href="#mark"/></svg><span class="b">One</span><span class="b">Two</span><span class="b">Other</span></span></div>
+<p class="qh">Should the agent reply in the page or by mail?</p>
+<div class="ask du"><span class="ans"><svg class="mark"><use href="#mark"/></svg><span>You said <b>Page</b></span><a>Change</a><a>Remove</a></span></div>
+<p class="qh">What should we call the review step?</p>
+<div class="ask du needed"><span class="field"><svg class="mark" style="margin-left:4px"><use href="#mark"/></svg><span>Type your answer</span><span class="send">Send</span></span></div>
+</div></div>
+</div>
+<p class="cap">The second ask is answered: one line, no question before it in the bare look, Change and Remove as today. The bar is gone because the ask no longer needs this reviewer.</p>
+
+<h2>4. States, and what the page can see</h2>
+<p>Pipeup sets <code>data-pipeup-ask-state</code> on the author's own element and keeps it current, so the page can style its surroundings (a row's rule, a dot in a margin) from it. This is the second attribute Pipeup writes on a marked element, after <code>data-pipeup-placed</code>; both go when the add-on is turned off.</p>
+<div class="tw"><table>
+<tr><th>State</th><th>When</th><th>Pipeup's own mark</th></tr>
+<tr><td><code>needed</code></td><td>The author marked the ask needed and this reviewer hasn't answered.</td><td>A 3px bar in the accent at the ask's start, in both looks.</td></tr>
+<tr><td><code>answered</code></td><td>This reviewer has an answer on it.</td><td>None; the one-line answer.</td></tr>
+<tr><td><code>open</code></td><td>Not needed, not yet answered.</td><td>None.</td></tr>
+</table></div>
+
+<h3>A grey accent never greys the controls</h3>
+<p>When the accent has no colour to speak of (or too little contrast against the surface), the tint goes and the controls take the page's text colour: outlined edges, a full-ink chosen button, Send in ink. The words on a chosen button or Send are white or ink, whichever reads against the fill.</p>
+<div class="pair">
+<div><div class="label">Today, accent #8a8a86</div>
+<div class="page du"><div class="ask box grey"><span class="q"><svg class="mark"><use href="#mark"/></svg>Agree with FR-16?</span><span class="opts"><span class="b on">Agree</span><span class="b">Needs change</span></span></div></div></div>
+<div><div class="label">Proposed, same accent</div>
+<div class="page du"><div class="ask box ink" style="--bg:#fff;border:1px solid #e2e0d8"><span class="q"><svg class="mark"><use href="#mark"/></svg>Agree with FR-16?</span><span class="opts"><span class="b on">Agree</span><span class="b">Needs change</span></span></div></div></div>
+</div>
+
+<h2>5. The author's markup and CSS</h2>
+<p>Everything is on the element or in the page's stylesheet. An agent applies it from the README; there is no script.</p>
+<pre>&lt;!-- Designup's requirement row: the words, then the buttons --&gt;
+&lt;p&gt;FR-16: A reviewer can answer an ask without comment mode.&lt;/p&gt;
+&lt;div data-pipeup-id="FR-16-agree" data-pipeup-ask="Agree with FR-16?"
+     data-pipeup-ask-kind="agree" data-pipeup-ask-look="bare"&gt;
+  &lt;p&gt;Agree with FR-16? Comment on this with ⇧⌥C.&lt;/p&gt;   &lt;!-- bare keeps this visible --&gt;
+&lt;/div&gt;
+
+&lt;!-- A box whose question the page sets itself --&gt;
+&lt;h3&gt;Should we launch in March?&lt;/h3&gt;
+&lt;div data-pipeup-id="q-march" data-pipeup-ask="Should we launch in March?"
+     data-pipeup-ask-kind="choice" data-pipeup-ask-options="Yes|No"
+     data-pipeup-ask-label="hidden" data-pipeup-ask-needed&gt;…&lt;/div&gt;</pre>
+<pre>/* Designup's open questions: once for the page */
+:root {
+  --pipeup-ask-accent: #1d1d1b;
+  --pipeup-ask-font: "Inter", sans-serif;
+  --pipeup-ask-button-bg: #f6f5f0;
+  --pipeup-ask-button-border: #e2e0d8;
+  --pipeup-ask-question-weight: 500;
+}
+/* and a part, where a variable isn't enough */
+[data-pipeup-ask]::part(option) { letter-spacing: .01em }
+/* the page's own needed mark, from the state Pipeup sets */
+[data-pipeup-ask-state="needed"] { box-shadow: -12px 0 0 -9px #1d1d1b }</pre>
+
+<h3>Variables</h3>
+<p>Every visual decision has one, with a default. The three that exist today keep their names.</p>
+<div class="tw"><table>
+<tr><th>Variable</th><th>Default</th><th>Sets</th></tr>
+<tr><td><code>--pipeup-ask-accent</code></td><td>Pipeup's accent</td><td>the mark, the chosen button, Send, links, the needed bar</td></tr>
+<tr><td><code>--pipeup-ask-font</code></td><td>the page's font at the ask</td><td>the question and the controls</td></tr>
+<tr><td><code>--pipeup-ask-radius</code></td><td>8px box, 999px buttons, 6px field</td><td>corners</td></tr>
+<tr><td><code>--pipeup-ask-bg</code></td><td>7% accent over the surface; none in bare</td><td>the box's fill</td></tr>
+<tr><td><code>--pipeup-ask-border</code></td><td>0</td><td>the box's edge</td></tr>
+<tr><td><code>--pipeup-ask-padding</code></td><td>8px 12px; 0 in bare</td><td>inside the box</td></tr>
+<tr><td><code>--pipeup-ask-gap</code></td><td>6px 12px</td><td>between question and controls, and between controls</td></tr>
+<tr><td><code>--pipeup-ask-question-size</code>, <code>-weight</code>, <code>-color</code></td><td>the page's size; 600; the text colour</td><td>the question line</td></tr>
+<tr><td><code>--pipeup-ask-button-bg</code>, <code>-border</code>, <code>-height</code></td><td>surface; 28% accent over the line; 28px (44px by touch)</td><td>every button</td></tr>
+<tr><td><code>--pipeup-ask-chosen-bg</code>, <code>-color</code></td><td>the accent; white</td><td>the chosen option, Send when ready</td></tr>
+<tr><td><code>--pipeup-ask-field-bg</code>, <code>-border</code></td><td>surface; 22% accent over the line</td><td>the field</td></tr>
+<tr><td><code>--pipeup-ask-needed-mark</code></td><td>the accent; none hides it</td><td>the thin bar while needed</td></tr>
+</table></div>
+
+<h3>Parts</h3>
+<p>Every element has a name, so ordinary CSS reaches what a variable doesn't. The names are an interface, stable from 1.2 on, like the comment format.</p>
+<div class="tw"><table>
+<tr><th>Part</th><th>What it is</th></tr>
+<tr><td><code>ask</code></td><td>the whole drawn ask (the box, or the bare row)</td></tr>
+<tr><td><code>question</code>, <code>mark</code></td><td>the question line and Pipeup's mark</td></tr>
+<tr><td><code>controls</code>, <code>option</code>, <code>other</code></td><td>the row of buttons, each option, and Other</td></tr>
+<tr><td><code>field</code>, <code>send</code></td><td>the field for words and its Send</td></tr>
+<tr><td><code>answered</code>, <code>said</code>, <code>change</code>, <code>remove</code></td><td>the one-line answer, its words ("You said Yes"), Change and Remove</td></tr>
+<tr><td><code>more</code>, <code>threads</code></td><td>the quiet counts line and the threads opened in place</td></tr>
+</table></div>
+<p class="cap">A host that wants only Change beside its own text hides <code>said</code> and <code>remove</code> by CSS. The add-on itself never hides Remove: it stays in the tab order and is announced.</p>
+
+<h2>6. What never changes with the look</h2>
+<ul>
+<li><b>The answer.</b> One ordinary signed comment per reviewer per ask, in the same form; the panel, Copy comments, sharing and agents see no difference.</li>
+<li><b>The controls.</b> Keyboard, touch (finger-sized targets) and screen reader (a group named by the question) work the same in box and bare.</li>
+<li><b>Without the add-on.</b> The author's own content shows, as it does today; in bare it also shows with the add-on, which is the point.</li>
+<li><b>Turning it off.</b> Both attributes Pipeup set go, and the page is exactly as it was.</li>
+<li><b>Pipeup's mark.</b> It stays in both looks, so a reviewer can tell an ask from the page around it.</li>
+</ul>
+
+<h2>7. Told to agents</h2>
+<ul>
+<li>The add-on's README and the site's <code>llms.txt</code> get a "Customizing asks" section: every attribute, variable and part, with one example each of box, bare and the hidden question.</li>
+<li>Pipeup's inline example page shows the three side by side.</li>
+<li><code>pipeup read --json</code> reports each ask's <code>look</code> and whether its label is shown, so an agent can check what it set.</li>
+</ul>
+</main>
