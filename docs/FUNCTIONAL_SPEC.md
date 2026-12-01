@@ -2,7 +2,7 @@
 
 **Status:** Current (1.0 shipped 10 November 2026; 1.1 in progress on `next`)
 **Owner:** Pipeup maintainers
-**Last updated:** 2026-11-25
+**Last updated:** 2026-12-01
 
 This document describes *what* Pipeup does. It is **functional only** — it does not prescribe
 languages, frameworks, protocols, ciphers or hosting internals. Those live in the dev design
@@ -1241,6 +1241,41 @@ other comments are.
   corner rounding from the page's own styles. Whatever they set, an ask always shows Pipeup's comment mark and a light
   tint of its accent, so reviewers can tell it is something to answer, and its controls work the same way. It is in the page's tab order, works by keyboard, touch and screen
   reader (a group named by its question), and follows Pipeup's light and dark looks and reduced motion.
+- **Two looks, and a page's own styles** (*not built; 1.2*; visual spec [design/ask-looks.html](design/ask-looks.html)).
+  Asked for by Designup, whose pages show the question themselves: a requirement row that is the question, and a long
+  list of questions where every ask in a tinted box read like a heavy form, and a grey accent made the controls look
+  turned off ([feedback/inline-asks-customization.md](feedback/inline-asks-customization.md)). The author chooses,
+  with attributes and CSS alone, and nothing an agent has to learn beyond the README:
+  - **The look**, `data-pipeup-ask-look`: **box** (today's: the tint, the mark, the question line, then the controls)
+    or **bare**: no box, no tint and no question line, only the controls after the element's own content, which
+    stays visible and is the question the reviewer reads. The question in `data-pipeup-ask` still names the ask for
+    screen readers, in the panel, in Copy comments and for agents. Pipeup's mark stays in both looks, small, at the
+    start of the controls, as the one constant sign that this is something to answer.
+  - **The question line hidden**, `data-pipeup-ask-label="hidden"`, in either look, for a page that shows the
+    question itself. Everything else about the ask stays as its look has it.
+  - **Every visual decision has a named style the page can set** (the tint or none, space around and between, the
+    edge, the question's size, weight and colour, the buttons' and the field's colours and height, the chosen
+    button's colours, the needed mark), each with a documented default, and **every element has a named part** the
+    page can style with ordinary CSS when a setting isn't enough (the ask, question, mark, controls, each option,
+    Other, field, Send, the answered line and its words, Change, Remove). The names are an interface, stable from 1.2
+    on like the comment format: a page styled for 1.2 looks the same on every later Pipeup.
+  - **The ask's state on the author's element**, `data-pipeup-ask-state`, set by Pipeup to **needed** while an ask
+    the author needs is unanswered by this reviewer, **answered** once it is, and **open** otherwise, so the page
+    can mark a needed ask in its own way (a rule, a dot). This is the second attribute Pipeup sets on a marked
+    element (after `data-pipeup-placed`), removed with it when the add-on is turned off. Pipeup's own mark for a
+    needed ask is a thin bar in the accent at the ask's start, in both looks, never a heavier box.
+  - **Readable whatever the accent.** A grey or near-grey accent never greys the controls: their edges, the chosen
+    button and Send then take the page's text colour, outlined and full-ink, and the tint goes. The controls' words
+    keep readable contrast against the tint and the chosen button in every look, light and dark.
+  - **An answered ask** stays one line ("You said Yes", Change, Remove); in the bare look it has no question before
+    it. A page that wants only Change beside its own words hides the rest by its parts; Remove stays reachable from
+    the keyboard and screen reader.
+  - **What never changes with the look:** the answer is the same signed comment in the same form; the controls work
+    the same by keyboard, touch and screen reader; without the add-on the author's own content shows as before, and
+    turning the add-on off leaves the page exactly as it was.
+  - **Told to agents:** the add-on's README and the site's `llms.txt` list every attribute, style and part with its
+    default and one example of each look; Pipeup's example page shows box, bare and the hidden question side by
+    side; `pipeup read` reports each ask's look, so an agent can check what it set.
 - An ask's own box has none of the tools add-ons put in Pipeup's comment boxes (dictation works in those, not in an
   ask). Every rule that words being written are never lost applies.
 - **An answer is an ordinary comment** on the block the ask marks: it shows in the panel, takes replies and reactions,
@@ -1841,6 +1876,9 @@ and the newcomer passes needed; the maintainer allowed up to 70 KB).
 8. **The newcomer's first run** (1.1, `next`): one toolbar menu built for the job, the first run and the states after
    the first comment simplified, one shortcut, Safari's app window, and the looks made to read in every browser
    (extension spec, November 2026).
+9. **Asks that take the page's look** (1.2, `next`): the inline add-on's box and bare looks, the hidden question
+   line, a named style and part for every visual decision, the ask's state on the author's element, and the README
+   and `llms.txt` for agents (§11b).
 
 ## 19. Open questions
 
@@ -2106,3 +2144,4 @@ and the newcomer passes needed; the maintainer allowed up to 70 KB).
 - 2026-11-25 — §16 and §18 brought up to date: 1.0 is out (the alpha sentence went), and the phases name 1.0 (the extension) and 1.1 (the newcomer's first run).
 - 2026-11-25 — Audited against the code after the extension spec's rewrite: the lines that said built what isn't (a General way to comment, verified people, dictation in an ask, a version lookup in the check, authors turning gestures off) now say not built or are gone; a drawer that was never built is gone; the size and release lines are history, not plans; wording follows the product (For you, Live with 2 others, Let Sam know by mail, an issue not a pull request, replies' ⋯ on your own); the header says 1.0 is out; three open questions decided in the code are closed. Nothing in the product changed.
 - 2026-11-25 — Freshness pass, with the maintainer: promises with no plan behind them are out (verified people, mentions by webhook or mail service, the author's relay with rooms and invites, a version lookup in the check); §13 says no relay is planned; §17 and §19 say less. `pipeup watch` no longer tells 0.6 pages apart (§15c).
+- 2026-12-01 — §11b, from Designup's feedback (docs/feedback/inline-asks-customization.md): an ask has two looks, box (today's) and bare (`data-pipeup-ask-look`), its question line can be hidden (`data-pipeup-ask-label="hidden"`), every visual decision has a named style and every element a named part, stable from 1.2; Pipeup sets `data-pipeup-ask-state` (needed, answered, open) on the author's element; a grey accent never greys the controls; the mark stays in both looks. Visual spec design/ask-looks.html; note design/ask-looks.md. §18 names it as 1.2. Not built.

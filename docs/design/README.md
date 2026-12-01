@@ -7,6 +7,7 @@ specs are records: once a later pass redoes a thing, the earlier page is history
 
 ## Visual specs, current
 
+- [ask-looks.html](ask-looks.html) — the inline add-on's asks in the page's own look: box, bare, question hidden (ask-looks.md; 1.2, proposed).
 - [extension-menu.html](extension-menu.html) — the browser extension's one toolbar menu (one-menu.md).
 - [newcomer-pass.html](newcomer-pass.html) — the newcomer's first run, second pass (newcomer-pass.md).
 - [states-pass.html](states-pass.html) — the states after the first comment (states-pass.md).
