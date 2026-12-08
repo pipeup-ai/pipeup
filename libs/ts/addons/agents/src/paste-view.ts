@@ -107,8 +107,8 @@ export function openPaste(
     let added = 0;
     try {
       for (const s of sorted) {
-        if (s.kind === "signed") added += (await host.merge(s.ops)) ? 1 : 0;
-        else if (s.kind === "unsigned") {
+        if (s.kind === "signed" || s.kind === "question") added += (await host.merge(s.ops)) ? 1 : 0;
+        else if (s.kind === "unsigned" && s.entry.question === undefined) {
           await host.paste(s.entry.thread, s.entry.agent, s.entry.reply, s.entry.addressed || undefined);
           added++;
         }

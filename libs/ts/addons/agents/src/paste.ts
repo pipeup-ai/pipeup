@@ -8,6 +8,9 @@ export interface Entry {
   addressed: string;
   /** The agent's own signed ops for this entry, as `pipeup reply --print` writes them; "" when unsigned. */
   signed: string;
+  /** A question the agent asks (§15h), as `pipeup ask --print` writes it: its words, and the part it is about. */
+  question?: string;
+  at?: string;
 }
 
 /** Why a pasted reply can't count as the agent's own. */
@@ -16,10 +19,12 @@ export type Unsigned = "none" | "unlisted" | "changed";
 export type Sorted =
   | { kind: "signed"; entry: Entry; ops: SignedOp[]; author: string }
   | { kind: "unsigned"; entry: Entry; why: Unsigned }
-  | { kind: "gone"; entry: Entry };
+  | { kind: "gone"; entry: Entry }
+  /** A question signed by an agent the page lists: a new thread. Unsigned questions are never added. */
+  | { kind: "question"; entry: Entry; ops: SignedOp[]; author: string };
 
 const FENCE = /```[ \t]*pipeup-replies[^\n]*\n([\s\S]*?)(?:\n[ \t]*```|$)/g;
-const FIELD = /^[ \t]*(agent|thread|reply|addressed|signed)[ \t]*:[ \t]?(.*)$/i;
+const FIELD = /^[ \t]*(agent|thread|question|at|reply|addressed|signed)[ \t]*:[ \t]?(.*)$/i;
 const DEFAULT_AGENT = "Agent";
 
 /** Reads every replies block in what was pasted. Text outside the blocks is ignored. */
@@ -41,17 +46,21 @@ export function readBlocks(pasted: string): Entry[] {
           at = { agent, thread: value, reply: "", addressed: "", signed: "" };
           out.push(at);
           field = null;
+        } else if (key === "question") {
+          at = { agent, thread: "", reply: "", addressed: "", signed: "", question: value, at: "" };
+          out.push(at);
+          field = key;
         } else if (at) {
           at[key] = value;
           field = key;
         }
       } else if (at && field && field !== "signed" && line.trim()) {
         // A line that isn't a field carries on the one above it.
-        at[field] = `${at[field]}\n${line.trim()}`;
+        at[field] = `${at[field] ?? ""}\n${line.trim()}`;
       } else if (at && field === "signed") at.signed += line.trim();
     }
   }
-  return out.filter((e) => e.thread && e.reply);
+  return out.filter((e) => (e.thread && e.reply) || e.question);
 }
 
 const same = (a: string, b: string) => a.replace(/\s+/g, " ").trim() === b.replace(/\s+/g, " ").trim();
@@ -82,6 +91,10 @@ export async function sortEntries(
   const here = new Set(o.threads.map((t) => t.id));
   const out: Sorted[] = [];
   for (const entry of entries) {
+    if (entry.question !== undefined) {
+      out.push(await sortQuestion(entry, o));
+      continue;
+    }
     if (!here.has(entry.thread)) {
       out.push({ kind: "gone", entry });
       continue;
@@ -109,6 +122,28 @@ export async function sortEntries(
   return out;
 }
 
+/** A pasted question (§15h): added only when signed by a listed agent, for this page, with the words it shows. */
+async function sortQuestion(
+  entry: Entry,
+  o: { doc: string; listed: readonly string[]; check: (op: unknown) => Promise<boolean> },
+): Promise<Sorted> {
+  if (!entry.signed) return { kind: "unsigned", entry, why: "none" };
+  const ops = decode(entry.signed);
+  const list = Array.isArray(ops) ? (ops as SignedOp[]) : [];
+  const op = list[0];
+  const q = op?.body as { question?: { key?: unknown } } | undefined;
+  const fits =
+    list.length === 1 &&
+    op!.body.kind === "create" &&
+    op!.body.doc === o.doc &&
+    typeof q?.question?.key === "string" &&
+    same(op!.body.text ?? "", entry.question ?? "") &&
+    (await o.check(op));
+  if (!fits) return { kind: "unsigned", entry, why: "changed" };
+  if (!o.listed.includes(op!.body.author)) return { kind: "unsigned", entry, why: "unlisted" };
+  return { kind: "question", entry, ops: list, author: op!.body.author };
+}
+
 const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
 const names = (xs: readonly string[]) => {
   const u = [...new Set(xs)];
@@ -118,10 +153,23 @@ const names = (xs: readonly string[]) => {
 /** What was found, in words, one line each; and how many replies Add will add. */
 export function describe(sorted: readonly Sorted[]): { lines: string[]; adds: number } {
   const signed = sorted.filter((s) => s.kind === "signed");
-  const unsigned = sorted.filter((s): s is Extract<Sorted, { kind: "unsigned" }> => s.kind === "unsigned");
+  const all = sorted.filter((s): s is Extract<Sorted, { kind: "unsigned" }> => s.kind === "unsigned");
+  const unsigned = all.filter((s) => s.entry.question === undefined);
+  const unasked = all.filter((s) => s.entry.question !== undefined);
+  const asked = sorted.filter((s) => s.kind === "question");
   const gone = sorted.filter((s) => s.kind === "gone");
-  const adds = signed.length + unsigned.length;
+  const adds = signed.length + unsigned.length + asked.length;
   const lines: string[] = [];
+  if (asked.length)
+    lines.push(
+      `${n(asked.length, "question", "questions")} signed by ${names(asked.map((s) => s.entry.agent))}, whom this page lists`,
+    );
+  if (unasked.length) {
+    const who = names(unasked.map((s) => s.entry.agent));
+    lines.push(
+      `${n(unasked.length, "question", "questions")} from ${who} ${unasked.length === 1 ? "isn't" : "aren't"} signed by an agent this page lists, so ${unasked.length === 1 ? "it" : "they"} will be left out: ask ${who} to sign ${unasked.length === 1 ? "it" : "them"}`,
+    );
+  }
   if (signed.length)
     lines.push(
       `${n(signed.length, "reply", "replies")} signed by ${names(signed.map((s) => s.entry.agent))}, whom this page lists`,

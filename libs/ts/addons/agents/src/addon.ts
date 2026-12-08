@@ -2,7 +2,7 @@ import type { AddonHost, AgentComments, ItemHandle, PipeupAddon, Thread } from "
 import { type Link, startLink } from "./link";
 import { openPaste, STYLES } from "./paste-view";
 import { agentPrompt } from "./prompt";
-import { listedAgents, repliesUrl, startReplies } from "./replies";
+import { listedAgents, questionOf, repliesUrl, startReplies } from "./replies";
 import { pageSetting } from "@pipeup/kit";
 import { version } from "../package.json"; // the add-on's own version, the package's
 
@@ -53,7 +53,7 @@ export function createAddon(): PipeupAddon {
     id: "agents",
     api: 1,
     version,
-    needs: ["menu", "status", "notify", "listnote", "dialog", "styles", "paste"],
+    needs: ["menu", "status", "notify", "listnote", "dialog", "styles", "paste", "commentmark"],
     network: { when: "page-configured", to: ["page"], says: SAYS },
     setup(host: AddonHost) {
       const replies = startReplies(host);
@@ -71,6 +71,32 @@ export function createAddon(): PipeupAddon {
         refresh: () => paint(),
       });
 
+      /** The threads an agent opened with a question (§15h), each marked "Question" on its first comment. */
+      let marked = new Set<string>();
+      const questions = () => {
+        const listed = listedAgents();
+        const ids = new Set(
+          host.document
+            .ops()
+            .filter((x) => questionOf(x) && listed.includes(x.body.author))
+            .map((x) => x.body.thread),
+        );
+        const threads = (host.document.threads() as readonly Thread[]).filter((t) => ids.has(t.id));
+        const next = new Set(threads.map((t) => t.root.id));
+        if (host.has("commentmark")) {
+          for (const id of marked) if (!next.has(id)) host.setCommentMark(id, null);
+          for (const t of threads)
+            host.setCommentMark(t.root.id, {
+              text: "Question",
+              tip: `${t.root.name.replace(/^AI assistant\s*·?\s*/, "") || "An agent"} asks this; answer in a reply`,
+            });
+        }
+        marked = next;
+        // Waiting: open, and nobody but an agent has written in it yet.
+        return threads.filter((t) => !t.resolved && t.root.replies.every((r) => r.author === t.root.author))
+          .length;
+      };
+
       /** The agent whose replies were last pasted, until one answers by file or link. */
       let pasted = "";
       const agentName = () => replies.who() || link.agent || pasted;
@@ -85,6 +111,7 @@ export function createAddon(): PipeupAddon {
               }
             : null,
         );
+        const asks = questions();
         if (!replies.enabled) return host.setListNote(null);
         const t = replies.tally(host.document.threads() as readonly Thread[]);
         const who = agentName() || "An agent";
@@ -95,6 +122,7 @@ export function createAddon(): PipeupAddon {
         const text =
           (link.on() ? `Sharing with ${link.agent || "your agent"} · ` : "") +
           said +
+          (asks ? ` · ${asks} ${asks === 1 ? "question waits" : "questions wait"} for your answer` : "") +
           (skipped ? ` · ${skipped} from other writers ignored` : "") +
           (t.stray
             ? ` · replies for ${t.stray} comment${t.stray === 1 ? "" : "s"} this page doesn't have`

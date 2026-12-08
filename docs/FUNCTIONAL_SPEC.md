@@ -1762,6 +1762,57 @@ agent's replies.
   Brave, on macOS and Linux); `pipeup browser install --browser firefox` does it for Firefox, which needs no id. Until
   then, Send to my agent says the command to run.
 
+### 15h. Questions an agent asks
+
+*Built (1.2).* An agent working on a page often needs a decision only the author can make. Today it can only answer
+threads a person starts, so its questions end up written into the page itself. This section lets a listed agent open a
+thread with a question, on the part of the page it is about; the person answers in the thread, and the page itself never
+changes.
+
+**Asking**
+- An agent asks by writing a **question** into the page's replies file (§15b), next to its replies. A question names
+  the part of the page it is about (an element the author marked for comments), carries the agent's words, and has an
+  id the agent chooses, so writing the same question again never makes a second thread.
+- A question may offer a few short choices, and may say which one the agent proposes. The thread lists them under the
+  question, the proposed one marked. Choices are a help for the person, never a limit: they answer in their own words
+  ("the second", or anything else).
+- A question is signed by the agent's own identity, like a reply, and a page accepts questions only from the agents its
+  author has listed; questions from anyone else are ignored and counted with the ignored replies.
+- For an agent that can't reach the page's folder, the replies block it prints (§15b) can carry questions too, and the
+  person pastes them in the same way. A pasted question must be signed by an agent the page lists; an unsigned one is
+  not added, and the paste says to ask the agent to sign it.
+
+**What the person sees**
+- Each question is an open thread on the part it is about, started by the agent, under its name and with the AI marking
+  (§10), and labelled as a question. It is counted with the other open threads, in the control's count and in All
+  comments, and listed there like any thread.
+- The person answers by replying in the thread. Their reply is an ordinary comment: theirs, kept where their comments
+  are kept.
+- The page's own content never changes: no question text, box or marker is added to it. Only the usual thread marker
+  shows where the thread is, as for any comment.
+- A question whose part is no longer on the page shows in All comments with the words "the part it asked about has
+  changed", and can still be answered.
+
+**After the answer**
+- The agent reads the person's answer as it reads any comment (§15b, Reading; the live link of §15c), makes the change,
+  replies in the thread with what changed and where, and marks it addressed. The person resolves it, as for any thread
+  an agent addressed.
+- An agent never resolves, reopens, edits or deletes its question. A question no longer needed is withdrawn by
+  marking it addressed with a note saying so ("No longer needed"); the person resolves it. Writing a question again
+  under the same id, with the same or new words, never adds a second thread or changes the first.
+
+**What agents are told**
+- Every agent-facing surface (§15b) says, in the same words: ask a question when only the author can decide; one
+  question per thread, on the part it is about; offer choices when there are a few clear ones; never ask what the page
+  already answers; and never write a question into the page instead.
+- The reply command can write a question (`pipeup ask`), with the part, the words, the choices and a proposed one,
+  following the same rules as replies (§15b, The commands an agent runs).
+
+**Compatibility**
+- A page without the agents add-on (§15d), and every release before this one, ignores questions in a replies file and
+  shows its replies as before. Questions and the asks an author marks in the page (§11b) are separate: an ask is the
+  author's, drawn in the page; a question is the agent's, kept in its thread.
+
 ## 16. Distribution
 
 - Published to **npm as `pipeup`** and served by **common public CDNs**, with every release at a
@@ -2106,3 +2157,6 @@ and the newcomer passes needed; the maintainer allowed up to 70 KB).
 - 2026-11-25 — §16 and §18 brought up to date: 1.0 is out (the alpha sentence went), and the phases name 1.0 (the extension) and 1.1 (the newcomer's first run).
 - 2026-11-25 — Audited against the code after the extension spec's rewrite: the lines that said built what isn't (a General way to comment, verified people, dictation in an ask, a version lookup in the check, authors turning gestures off) now say not built or are gone; a drawer that was never built is gone; the size and release lines are history, not plans; wording follows the product (For you, Live with 2 others, Let Sam know by mail, an issue not a pull request, replies' ⋯ on your own); the header says 1.0 is out; three open questions decided in the code are closed. Nothing in the product changed.
 - 2026-11-25 — Freshness pass, with the maintainer: promises with no plan behind them are out (verified people, mentions by webhook or mail service, the author's relay with rooms and invites, a version lookup in the check); §13 says no relay is planned; §17 and §19 say less. `pipeup watch` no longer tells 0.6 pages apart (§15c).
+- 2026-12-08 — §15h proposed: a listed agent asks the author a question by opening a thread on the part it is about, from the replies file or a pasted block; the person answers in the thread (or picks a choice), the page never changes, and the agent addresses and the person resolves as for any thread.
+- 2026-12-08 — §15h amended with the maintainer before building: choices are listed in the question and answered in words (no buttons in a thread); a question is withdrawn by marking it addressed ("No longer needed"), not removed; only signed pasted questions are added.
+- 2026-12-08 — §15h built: `pipeup ask` (and `--print` for a replies block); the agents add-on takes questions from the replies file or a signed paste, marks each thread Question and counts those waiting; agents add-on budget 7.5 → 8 KB.

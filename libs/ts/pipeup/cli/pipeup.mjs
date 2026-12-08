@@ -66,6 +66,12 @@ pipeup reply --print (--doc <document id> | --page <file.html>) --thread <id> "<
   Prints the same signed reply as a replies block for the person to paste into the page (Paste my agent's replies),
   for an agent that can't write next to the page. Copy for my agent gives the document id. Nothing is written.
 
+pipeup ask --page <file.html> --at <data-pipeup-id> --id <your id for it> "<question>" [--choices "A | B"] [--propose 1] [--print]
+  Asks the page's author a question, as a new thread on the part it is about, signed by you, in the same file as
+  replies. Ask only what the author must decide; one question per thread. The same --id again adds nothing. Withdraw
+  one by marking it addressed: pipeup reply --page <file.html> --thread <its thread> "No longer needed" --addressed "No longer needed".
+  With --print, prints a signed block to paste instead of writing.
+
 pipeup browser install --extension-id <id> [--browser chrome|edge|chromium|brave]
 pipeup browser install --browser firefox
   Lets the Pipeup browser extension send comments to agents on this computer (macOS and Linux). Run it once; in Chrome
@@ -93,6 +99,7 @@ const DOC = /<html\b[^>]*\sdata-pipeup-doc\s*=\s*["']([^"']+)["']/i;
 const KNOWN = {
   agent: ["name", "page", "yes"],
   reply: ["page", "thread", "addressed", "print", "doc"],
+  ask: ["page", "at", "id", "choices", "propose", "print"],
   comments: ["all", "json"],
   watch: ["agent", "port"],
 };
@@ -315,6 +322,101 @@ async function reply(args) {
   else console.log("The page reads this file: the reply shows in its thread within a few seconds.");
 }
 
+/** A question's words as every reader sees them (§15h): the question, then its choices, the proposed one marked. */
+function questionText(words, choices, proposed) {
+  if (!choices.length) return words;
+  return `${words}\n\n${choices.map((c, i) => `${i + 1}. ${c}${i === proposed ? " (proposed)" : ""}`).join("\n")}`;
+}
+
+/** One question in a replies block, signed: the person pastes it into the page, which checks it like a reply. */
+function printQuestion(name, part, words, op) {
+  const lines = words.split("\n").map((line, i) => (i ? `  ${line}` : `question: ${line}`));
+  return [
+    "```pipeup-replies",
+    `agent: ${name}`,
+    ...lines,
+    `at: ${part}`,
+    `signed: ${b64u(new TextEncoder().encode(JSON.stringify([op])))}`,
+    "```",
+  ].join("\n");
+}
+
+/**
+ * Asks the author a question (§15h): a new thread, signed by the agent, on the part of the page it is about. Written
+ * where the page reads replies; asked again under the same id, nothing is added. With --print, a block to paste.
+ */
+async function ask(args) {
+  const page = args.page;
+  const part = typeof args.at === "string" ? args.at.trim() : "";
+  const key = typeof args.id === "string" ? args.id.trim() : "";
+  const words = args._[0]?.trim();
+  if (typeof page !== "string" || !part || !key || !words) fail(`missing words, --page, --at or --id\n\n${USAGE}`);
+  if (key.length > 120) fail("--id is at most 120 characters");
+  const choices =
+    typeof args.choices === "string"
+      ? args.choices
+          .split("|")
+          .map((c) => c.trim())
+          .filter(Boolean)
+      : [];
+  let proposed;
+  if (args.propose !== undefined) {
+    const n = Number(args.propose);
+    if (!Number.isInteger(n) || n < 1 || n > choices.length)
+      fail(`--propose is the number of one of the ${choices.length} choices (1 to ${choices.length})`);
+    proposed = n - 1;
+  }
+  const html = await readPage(page);
+  const { id: doc, listed, replies: out } = await pageDoc(page);
+  const { anchorFor } = await import("./part.mjs");
+  const anchor = anchorFor(html, part);
+  if (!anchor)
+    fail(`${shown(page)} has no part marked data-pipeup-id="${part}"; ask about a part the page marks for comments`);
+  const { identity, name } = await loadAgent();
+  const ops = args.print === true ? [] : await readReplies(out, doc);
+  const already = ops.find(
+    (o) => o.body.kind === "create" && o.body.author === identity.publicKey && o.body.question?.key === key,
+  );
+  if (already) {
+    console.log(`${shown(out)} already asks "${key}"; nothing was added. The first question stands.`);
+    return;
+  }
+  const { computeOpId, signOp } = await core();
+  const body = {
+    v: 1,
+    kind: "create",
+    id: "",
+    thread: "",
+    doc,
+    text: questionText(words, choices, proposed),
+    anchor,
+    question: { key, ...(choices.length ? { choices } : {}), ...(proposed !== undefined ? { proposed } : {}) },
+    author: identity.publicKey,
+    name: signedName(name),
+    clock: Math.max(Math.floor(Date.now() / 1000), ...ops.map((o) => o.body.clock + 1)),
+    at: Date.now(),
+  };
+  body.id = await computeOpId(body);
+  body.thread = body.id;
+  const op = await signOp(body, identity);
+  if (args.print === true) {
+    if (!listed.includes(identity.publicKey))
+      console.error(
+        `pipeup: this page doesn't list your key, so the page won't add this question.\n  To be listed: <html data-pipeup-agents="${identity.publicKey}">`,
+      );
+    console.log(printQuestion(name, part, body.text, op));
+    return;
+  }
+  const file = { format: "pipeup-replies", v: 1, doc, ops: [...ops, op] };
+  await writeFile(out, `${headerOf(page)}(globalThis.pipeupReplies ||= []).push(${JSON.stringify(file)});\n`);
+  console.log(`Asked "${key}" in ${shown(out)}.`);
+  if (!listed.includes(identity.publicKey))
+    console.warn(
+      `The page will ignore it until it lists ${name || "your agent"}. Ask the page's author. After their yes, run:\n  ${RUN} agent --page ${shown(page)} --yes`,
+    );
+  else console.log("The page reads this file: the question shows as a thread on its part within a few seconds.");
+}
+
 /**
  * Lists the agent on a page: the one change (its key in data-pipeup-agents on <html>) is shown and asked about first;
  * --yes goes ahead. Where it can't ask (an agent's shell, with nobody to answer), nothing changes and it exits 2.
@@ -358,6 +460,7 @@ if (command === "agent") {
       `\nList this key on the page:\n  <html data-pipeup-agents="${identity.publicKey}">\nOr list it in one step: ${RUN} agent --page <page.html>`,
     );
 } else if (command === "reply") await reply(args);
+else if (command === "ask") await ask(args);
 else if (command === "skills") {
   const sub = args._[0];
   const opts = {

@@ -35,6 +35,22 @@ export function repliesUrl(here: Location = location, html?: Element): string | 
   }
 }
 
+/** What a question carries beside its words (§15h): the agent's own id for it, its choices and the proposed one. */
+export interface Question {
+  key: string;
+  choices?: string[];
+  proposed?: number;
+}
+
+/** A question's agent and id (`"<key of the agent> <id>"`), or "" for an op that isn't a question. */
+export function questionOf(
+  op: { body?: { kind?: string; author?: string; question?: unknown } } | null,
+): string {
+  const b = op?.body;
+  const q = b?.kind === "create" ? (b.question as Partial<Question> | undefined) : undefined;
+  return q && typeof q.key === "string" && q.key.trim() ? `${b!.author} ${q.key.trim()}` : "";
+}
+
 export interface Replies {
   /** The author listed at least one agent: the page is ready for one. */
   readonly enabled: boolean;
@@ -56,18 +72,35 @@ export function startReplies(host: AddonHost): Replies {
   let name = "";
   let live: HTMLScriptElement | null = null;
 
-  /** Takes what a replies file left behind, keeping only signed replies, addressed notes and reactions from listed agents. */
+  /**
+   * Takes what a replies file left behind, keeping only signed replies, addressed notes, reactions and questions (§15h)
+   * from listed agents. A question is kept once per agent and id: the first one asked, here or earlier, stands.
+   */
   async function take(): Promise<number> {
     const queue = (globalThis as unknown as Record<string, unknown>)[QUEUE];
     if (!Array.isArray(queue)) return 0;
     const files = queue.splice(0);
     const keep: SignedOp[] = [];
+    const asked = new Set(
+      host.document
+        .ops()
+        .map((x) => questionOf(x))
+        .filter(Boolean),
+    );
     for (const file of files) {
       const f = file as { format?: unknown; doc?: unknown; ops?: unknown };
       if (f?.format !== "pipeup-replies" || f.doc !== host.document.id || !Array.isArray(f.ops)) continue;
-      for (const op of f.ops as SignedOp[]) {
+      // Oldest first (a stable sort: equal clocks keep the file's order), so of two questions with one id the first asked stands.
+      const ops = [...(f.ops as SignedOp[])].sort((a, b) => (a?.body?.clock ?? 0) - (b?.body?.clock ?? 0));
+      for (const op of ops) {
         const b = op?.body;
-        if (
+        const q = b?.kind === "create" ? questionOf(op) : "";
+        if (q && agents.includes(b!.author)) {
+          if (asked.has(q)) continue;
+          asked.add(q);
+          keep.push(op);
+          if (b!.name.startsWith("AI assistant")) name = b!.name.replace(AI, "");
+        } else if (
           b &&
           agents.includes(b.author) &&
           (b.kind === "reply" || b.kind === "addressed" || b.kind === "react" || b.kind === "unreact")

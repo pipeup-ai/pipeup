@@ -15,7 +15,8 @@ const BUDGETS = {
   // (+2.8 KB; docs/design/agent-paste.md), with 0.8.2's commands for local agents (docs/design/local-agents.md).
   // Only pages that have an agent load it. 7.5 KB: it reads its settings wherever the page put them, the script line
   // too, for hosts that write their own <html> (docs/design/one-tap-page-api.md).
-  agents: 7.5 * 1024,
+  // 8 KB: questions an agent asks, taken from its replies file, marked and counted (docs/design/agent-questions.md).
+  agents: 8 * 1024,
   emoji: 32 * 1024,
   github: 3 * 1024,
   updates: 4 * 1024,

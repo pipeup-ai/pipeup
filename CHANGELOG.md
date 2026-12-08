@@ -7,6 +7,10 @@ change the API and the stored comment format.
 
 ## [Unreleased]
 
+### Added
+
+- An agent can ask the author a question: `pipeup ask --page <file> --at <part> --id <id> "…"` opens a thread on that part, marked **Question**, with optional choices and a proposed one; the author answers in a reply and the page never changes. A signed question can also be pasted. The agents add-on grows to 8 KB (§15h).
+
 ## [1.1.0] - 2026-11-25
 
 The newcomer's first run. Three passes over what a person meets the first time they press Pipeup in a browser, in

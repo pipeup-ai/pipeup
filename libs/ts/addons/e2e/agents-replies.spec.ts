@@ -270,3 +270,56 @@ test("an answer with no replies block adds nothing and offers to ask again", asy
   await page.getByRole("button", { name: "Copy that request" }).click();
   expect((await page.evaluate(() => (window as any).__copied as string[]))[0]).toContain("```pipeup-replies");
 });
+
+test("an agent asks the author a question: a thread on its part, marked Question, and asking again adds nothing (§15h)", async ({
+  page,
+}) => {
+  const { file, pipeup, key } = await setup();
+  const marked = (agents: string) => html(agents).replace('<p id="p1">', '<p id="p1" data-pipeup-id="lift">');
+  await writeFile(file, marked(key));
+  const before = await readFile(file, "utf8");
+  const asked = await pipeup(
+    "ask",
+    "--page",
+    file,
+    "--at",
+    "lift",
+    "--id",
+    "lift-source",
+    "Where does the 20% come from?",
+    "--choices",
+    "Last year's pilot | The market report",
+    "--propose",
+    "1",
+  );
+  expect(asked.stdout).toContain('Asked "lift-source"');
+  const again = await pipeup("ask", "--page", file, "--at", "lift", "--id", "lift-source", "Where from?");
+  expect(again.stdout).toContain("nothing was added");
+  await expect(pipeup("ask", "--page", file, "--at", "nowhere", "--id", "x", "Why?")).rejects.toThrow(
+    /no part marked data-pipeup-id="nowhere"/,
+  );
+
+  await page.goto(`file://${file}`);
+  await expect(page.locator(".launch .mode")).toBeVisible();
+  await expect
+    .poll(async () => (await page.evaluate(() => (window as any).Pipeup.comments())).threads.length)
+    .toBe(1);
+  const t = (await page.evaluate(() => (window as any).Pipeup.comments())).threads[0];
+  expect(t.state).toBe("open");
+  expect(t.comments[0]).toMatchObject({ agent: true });
+  expect(t.comments[0].text).toBe(
+    "Where does the 20% come from?\n\n1. Last year's pilot (proposed)\n2. The market report",
+  );
+  // The page itself never changes: no question text in it, and its file is as the author left it.
+  await expect(page.locator("main")).toHaveText("The plan promises a 20% lift in the first quarter.");
+  expect(await readFile(file, "utf8")).toBe(before);
+  await openMenu(page);
+  await page
+    .locator(".menu")
+    .getByRole("menuitem", { name: /All comments/ })
+    .click();
+  const mark = page.locator(".all.show .cd .cm:not(.out)");
+  await expect(mark).toHaveCount(1);
+  await expect(mark).toHaveAttribute("aria-label", "Question");
+  await expect(mark).toHaveAttribute("title", "Claude asks this; answer in a reply");
+});
