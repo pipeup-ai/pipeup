@@ -121,3 +121,71 @@ describe("sorting pasted replies", () => {
     ]);
   });
 });
+
+/** What `pipeup ask --print` puts on its signed: line: one create op carrying the question. */
+async function asked(who: Identity, text: string, doc = "doc", key: string | null = "lift"): Promise<string> {
+  const body = {
+    v: 1,
+    id: "",
+    kind: "create",
+    doc,
+    thread: "",
+    author: who.publicKey,
+    name: "AI assistant · Muse",
+    clock: 1,
+    at: 1,
+    text,
+    anchor: { path: "", fingerprint: "0badc0de", snapshot: "The plan." },
+    ...(key === null ? {} : { question: { key } }),
+  } as unknown as OpBody;
+  body.id = await computeOpId(body);
+  body.thread = body.id;
+  return Buffer.from(JSON.stringify([await signOp(body, who)])).toString("base64url");
+}
+
+describe("pasted questions (§15h)", () => {
+  it("adds a question only when a listed agent signed it for this page, with the words it shows", async () => {
+    const muse = await createIdentity();
+    const other = await createIdentity();
+    const q = "Where does the 20% come from?";
+    const entry = (words: string, sig: string) =>
+      `question: ${words}\nat: lift\n${sig ? `signed: ${sig}\n` : ""}`;
+    const pasted = [
+      "```pipeup-replies",
+      "agent: Muse",
+      entry(q, await asked(muse, q)),
+      entry("Something else?", await asked(muse, q)),
+      entry(q, await asked(other, q)),
+      entry(q, await asked(muse, q, "another-doc")),
+      entry(q, await asked(muse, q, "doc", null)),
+      entry(q, ""),
+      "```",
+    ].join("\n");
+    const entries = readBlocks(pasted);
+    expect(entries.map((e) => [e.question, e.at])).toEqual(
+      Array(6)
+        .fill(null)
+        .map((_, i) => [i === 1 ? "Something else?" : q, "lift"]),
+    );
+    const sorted = await sortEntries(entries, {
+      doc: "doc",
+      threads,
+      listed: [muse.publicKey],
+      check: checkOp,
+    });
+    expect(sorted.map((s) => (s.kind === "unsigned" ? `unsigned:${s.why}` : s.kind))).toEqual([
+      "question",
+      "unsigned:changed",
+      "unsigned:unlisted",
+      "unsigned:changed",
+      "unsigned:changed",
+      "unsigned:none",
+    ]);
+    const { lines, adds } = say(sorted);
+    expect(adds).toBe(1);
+    expect(lines).toEqual([
+      "1 question signed by Muse, whom this page lists",
+      "5 questions from Muse aren't signed by an agent this page lists, so they will be left out: ask Muse to sign them",
+    ]);
+  });
+});

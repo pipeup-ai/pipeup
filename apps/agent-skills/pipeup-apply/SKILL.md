@@ -82,6 +82,23 @@ It says where it wrote the replies, and, if the page doesn't list you yet, that 
 - If the author says **Still not right** (the thread reopens with new words), treat the new words as the request and
   reply again in the same thread.
 
+### Asking the author
+
+When you need the author's answer before you can go on, ask in a comment thread on the part it is about instead of
+writing the question into the page:
+
+```bash
+npx --yes pipeup@1 ask --page report.html --at <part id> --id <your id for it> "Where does the 20% come from?" --choices "Last year's pilot | The market report" --propose 1
+```
+
+- `--at` names the part by its `data-pipeup-id`; `--id` is your own stable id for the question, so asking again adds
+  nothing. `--choices` (separated by `|`) and `--propose` (1-based) are optional.
+- The thread opens under your name, marked **Question**, and the author answers in a reply. Read the answer like any
+  other comment; once you have acted on it, mark the thread addressed.
+- To withdraw a question, mark its thread addressed with the note "No longer needed".
+- Without a replies file, `--print --doc <document id>` prints the question signed for a replies block; the page adds
+  only signed questions from an agent it lists.
+
 ## Never
 
 - Never resolve, reopen, edit or delete a thread or anyone's comment. The author closes threads.

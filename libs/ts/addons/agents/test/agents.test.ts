@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AddonHost, SignedOp, Thread } from "pipeup";
 import { startLink } from "../src/link";
 import { agentPrompt } from "../src/prompt";
-import { listedAgents, repliesUrl, startReplies } from "../src/replies";
+import { listedAgents, questionOf, repliesUrl, startReplies } from "../src/replies";
 
 const A = "A".repeat(43);
 const B = "B".repeat(43);
@@ -188,6 +188,47 @@ describe("the replies the page takes", () => {
     expect(replies.ignored()).toBe(2);
     expect(replies.who()).toBe("Claude");
     replies.destroy();
+  });
+
+  it("takes a listed agent's questions once per id, the first asked, and never an unlisted one's (§15h)", async () => {
+    const ask = (author: string, key: string | undefined, clock: number, text: string) => {
+      const o = op("create", author, "AI assistant · Claude");
+      const b = o.body as unknown as Record<string, unknown>;
+      b.clock = clock;
+      b.text = text;
+      if (key !== undefined) b.question = { key };
+      return o;
+    };
+    document.documentElement.setAttribute("data-pipeup-agents", A);
+    (globalThis as Record<string, unknown>).pipeupReplies = [
+      {
+        format: "pipeup-replies",
+        doc: "d",
+        ops: [
+          ask(A, "lift", 2, "Asked later"),
+          ask(A, "lift", 1, "Asked first"),
+          ask(A, "users", 3, "Who uses it?"),
+          ask(B, "lift", 1, "Sneaky"),
+          ask(A, undefined, 1, "A plain comment"),
+          ask(A, "  ", 1, "No id"),
+        ],
+      },
+    ];
+    const merged: SignedOp[][] = [];
+    const replies = startReplies(fakeHost(merged));
+    await vi.waitFor(() => expect(merged.length).toBe(1));
+    expect(merged[0]!.map((o) => o.body.text)).toEqual(["Asked first", "Who uses it?"]);
+    expect(replies.ignored()).toBe(3);
+    replies.destroy();
+  });
+
+  it("knows a question by its agent and id, and nothing else as one", () => {
+    const q = op("create", A, "AI assistant · Claude");
+    (q.body as unknown as Record<string, unknown>).question = { key: " lift " };
+    expect(questionOf(q)).toBe(`${A} lift`);
+    expect(questionOf(op("create", A, "Sam"))).toBe("");
+    expect(questionOf(op("reply", A, "Sam"))).toBe("");
+    expect(questionOf(null)).toBe("");
   });
 
   it("does nothing, and looks for nothing, when no agent is listed", async () => {
