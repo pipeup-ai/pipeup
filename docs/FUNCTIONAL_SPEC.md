@@ -2,7 +2,7 @@
 
 **Status:** Current (1.0 shipped 10 November 2026; 1.1 in progress on `next`)
 **Owner:** Pipeup maintainers
-**Last updated:** 2026-12-01
+**Last updated:** 2026-12-12
 
 This document describes *what* Pipeup does. It is **functional only** — it does not prescribe
 languages, frameworks, protocols, ciphers or hosting internals. Those live in the dev design
@@ -1241,7 +1241,7 @@ other comments are.
   corner rounding from the page's own styles. Whatever they set, an ask always shows Pipeup's comment mark and a light
   tint of its accent, so reviewers can tell it is something to answer, and its controls work the same way. It is in the page's tab order, works by keyboard, touch and screen
   reader (a group named by its question), and follows Pipeup's light and dark looks and reduced motion.
-- **Two looks, and a page's own styles** (*not built; 1.2*; visual spec [design/ask-looks.html](design/ask-looks.html)).
+- **Two looks, and a page's own styles** (*built, 1.2*; visual spec [design/ask-looks.html](design/ask-looks.html); note [design/ask-looks.md](design/ask-looks.md)).
   Asked for by Designup, whose pages show the question themselves: a requirement row that is the question, and a long
   list of questions where every ask in a tinted box read like a heavy form, and a grey accent made the controls look
   turned off ([feedback/inline-asks-customization.md](feedback/inline-asks-customization.md)). The author chooses,
@@ -2145,3 +2145,4 @@ and the newcomer passes needed; the maintainer allowed up to 70 KB).
 - 2026-11-25 — Audited against the code after the extension spec's rewrite: the lines that said built what isn't (a General way to comment, verified people, dictation in an ask, a version lookup in the check, authors turning gestures off) now say not built or are gone; a drawer that was never built is gone; the size and release lines are history, not plans; wording follows the product (For you, Live with 2 others, Let Sam know by mail, an issue not a pull request, replies' ⋯ on your own); the header says 1.0 is out; three open questions decided in the code are closed. Nothing in the product changed.
 - 2026-11-25 — Freshness pass, with the maintainer: promises with no plan behind them are out (verified people, mentions by webhook or mail service, the author's relay with rooms and invites, a version lookup in the check); §13 says no relay is planned; §17 and §19 say less. `pipeup watch` no longer tells 0.6 pages apart (§15c).
 - 2026-12-01 — §11b, from Designup's feedback (docs/feedback/inline-asks-customization.md): an ask has two looks, box (today's) and bare (`data-pipeup-ask-look`), its question line can be hidden (`data-pipeup-ask-label="hidden"`), every visual decision has a named style and every element a named part, stable from 1.2; Pipeup sets `data-pipeup-ask-state` (needed, answered, open) on the author's element; a grey accent never greys the controls; the mark stays in both looks. Visual spec design/ask-looks.html; note design/ask-looks.md. §18 names it as 1.2. Not built.
+- 2026-12-12 — §11b built in the inline add-on (+0.5 KB; its budget goes from 6 to 7 KB): the two looks, the hidden question line, a variable for every visual decision and a part for every element, `data-pipeup-ask-state` on the author's element, full-ink controls for a grey accent; `pipeup read` reports each ask's look. Parts are styled on the `pipeup-place` element the add-on draws in. Pipeup's one page rule leaves the bare look's content visible.

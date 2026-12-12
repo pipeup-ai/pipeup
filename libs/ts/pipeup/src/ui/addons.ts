@@ -294,8 +294,8 @@ const ANNOUNCE_MS = 10_000;
 /** The elements an author marks for add-ons to draw in (§11b). */
 const MARKS = "[data-pipeup-ask],[data-pipeup-inline]";
 const PLACED = "data-pipeup-placed";
-/** The one rule Pipeup puts in the page: an ask's own content (its fallback) steps aside while an add-on draws it. */
-const ASIDE = `[data-pipeup-ask][${PLACED}]>:not(pipeup-place){display:none}`;
+/** The one rule Pipeup puts in the page: an ask's own content (its fallback) steps aside while an add-on draws it, except in the bare look, where it is the question. */
+const ASIDE = `[data-pipeup-ask][${PLACED}]:not([data-pipeup-ask-look=bare])>:not(pipeup-place){display:none}`;
 
 /**
  * Everything add-ons put on the page, held by the app (not by the views) so it survives layout rebuilds. Each

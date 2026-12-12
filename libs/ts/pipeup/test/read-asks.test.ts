@@ -40,6 +40,8 @@ describe("pipeup read's asks", () => {
         options: ["One", "Two"],
         other: true,
         needed: true,
+        look: "box",
+        label: true,
       },
       {
         id: "FR-012",
@@ -48,6 +50,8 @@ describe("pipeup read's asks", () => {
         options: ["Agree", "Needs change"],
         other: false,
         needed: false,
+        look: "box",
+        label: true,
       },
     ]);
   });

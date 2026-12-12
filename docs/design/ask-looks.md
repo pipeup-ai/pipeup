@@ -1,6 +1,6 @@
 # Asks that take the page's look
 
-Status: **proposed** (2026-12-01, for 1.2 on `next`). Functional requirements: [FUNCTIONAL_SPEC.md](../FUNCTIONAL_SPEC.md)
+Status: **built** (2026-12-12, for 1.2 on `next`). Functional requirements: [FUNCTIONAL_SPEC.md](../FUNCTIONAL_SPEC.md)
 §11b, "Two looks, and a page's own styles" (§18 places it in 1.2). Visual spec: [ask-looks.html](ask-looks.html).
 Asked for in [feedback/inline-asks-customization.md](../feedback/inline-asks-customization.md), from Designup.
 
@@ -36,7 +36,7 @@ requirement row; a list of open questions) gets the words twice, in a tinted box
   | `--pipeup-ask-needed-mark`                          | the accent; `none` hides it                                   | the thin bar while the ask is needed                        |
 
 - **Parts** on every element: `ask`, `question`, `mark`, `controls`, `option`, `other`, `field`, `send`, `answered`,
-  `said`, `change`, `remove`, `more`, `threads`. Hosts style them with `[data-pipeup-ask]::part(option)` and so on,
+  `said`, `change`, `remove`, `more`, `threads`. Hosts style them with `pipeup-place::part(option)` and so on,
   through the `<pipeup-place>` element's `exportparts`.
 - **State on the author's element**: Pipeup sets `data-pipeup-ask-state="needed|answered|open"` and keeps it current
   as answers come and go; removed on teardown with `data-pipeup-placed`. The default needed mark is a 3px bar in the
@@ -52,7 +52,7 @@ requirement row; a list of open questions) gets the words twice, in a tinted box
   side by side; `pipeup read --json` adds `look` and `label` to each ask.
 - **Stable from 1.2**: the names above are an interface, kept like the comment format.
 
-## How it would be built
+## How it is built
 
 Paths relative to `libs/ts/addons/inline/`.
 
@@ -82,3 +82,4 @@ Paths relative to `libs/ts/addons/inline/`.
 ## Change log
 
 - 2026-12-01 — Proposed, from Designup's feedback; visual spec drawn; §11b and §18 written. Not built.
+- 2026-12-12 — Built in the inline add-on, with tests (`e2e/inline.spec.ts`: bare and hidden label, the state on the element and its removal, variables, parts and the grey accent). Core's one page rule (`src/ui/addons.ts`) now leaves the bare look's content visible. The add-on's budget went from 6 to 7 KB (+0.5 KB measured). Parts are reached as `pipeup-place::part(…)`, since the author's element isn't the shadow host; the state attribute is set by the add-on directly, inside the one element it may change (AGENTS.md amended).

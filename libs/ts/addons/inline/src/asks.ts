@@ -13,7 +13,13 @@ export interface Ask {
   other: boolean;
   /** The author needs it answered: it counts in the menu. */
   needed: boolean;
+  /** How it is drawn: box (the tint, the mark, the question line, then the controls) or bare (the controls after the author's own content). */
+  look: Look;
+  /** Whether the question line is drawn (`data-pipeup-ask-label="hidden"` hides it in either look). */
+  label: boolean;
 }
+
+export type Look = "box" | "bare";
 
 export const AGREE = "Agree";
 export const CHANGE = "Needs change";
@@ -51,6 +57,8 @@ export function readAsk(el: Element): Ask | string {
     options,
     other: kind === "choice" && el.hasAttribute("data-pipeup-ask-other"),
     needed: el.hasAttribute("data-pipeup-ask-needed"),
+    look: el.getAttribute("data-pipeup-ask-look") === "bare" ? "bare" : "box",
+    label: el.getAttribute("data-pipeup-ask-label") !== "hidden",
   };
 }
 

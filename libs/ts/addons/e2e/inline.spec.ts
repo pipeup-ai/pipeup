@@ -54,9 +54,100 @@ test("asks are drawn in place over the author's fallback, and an unnamed ask is 
   // A block that shows comments in place keeps its own content.
   await expect(page.locator('[data-pipeup-id="home-hero"] > p')).toBeVisible();
   await expect(page.getByText("Unnamed ask.")).toBeVisible();
-  await expect(page.locator("pipeup-place")).toHaveCount(4);
+  await expect(page.locator("pipeup-place")).toHaveCount(6);
   await openMenu(page);
-  await expect(page.locator(".menu.show")).toContainText("0 of 2 asks answered");
+  await expect(page.locator(".menu.show")).toContainText("0 of 3 asks answered");
+});
+
+test("the bare look keeps the author's words and draws only the mark and the controls; the question line can be hidden", async ({
+  page,
+}) => {
+  await start(page);
+  // Bare: the fallback stays visible as the question; no question text in the place; the mark stays.
+  await expect(page.locator('[data-pipeup-id="FR-016-agree"] > p')).toBeVisible();
+  const bare = ask(page, "FR-016-agree");
+  await expect(bare.getByRole("group", { name: "Agree with FR-016?" })).toBeVisible();
+  await expect(bare.locator(".ask.bare")).toHaveCount(1);
+  await expect(bare.locator(".q")).not.toContainText("Agree");
+  await expect(bare.locator('svg[part="mark"]')).toBeVisible();
+  await expect(bare.locator(".ask")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  // Box with the question line hidden: the fallback is hidden, the question text isn't drawn, the mark is.
+  await expect(page.locator('[data-pipeup-id="q-march"] > p')).toBeHidden();
+  const march = ask(page, "q-march");
+  await expect(march.locator(".ask.box")).toHaveCount(1);
+  await expect(march.locator(".q")).not.toContainText("March");
+  await expect(march.locator('svg[part="mark"]')).toBeVisible();
+  // The controls work the same: Agree carries words, then the one-line answer, with no question before it.
+  await bare.getByRole("button", { name: "Agree", exact: true }).click();
+  await bare.getByRole("button", { name: "Send" }).click();
+  await expect(bare).toContainText("You said Agree");
+  expect(await words(page, "FR-016-agree")).toEqual([
+    { text: "Agree", edited: false, snapshot: "Asked: Agree with FR-016?" },
+  ]);
+});
+
+test("the page sees each ask's state on its own element, and the needed bar goes with an answer", async ({
+  page,
+}) => {
+  await start(page);
+  const state = (id: string) =>
+    page.evaluate(
+      (id) => document.querySelector(`[data-pipeup-id="${id}"]`)!.getAttribute("data-pipeup-ask-state"),
+      id,
+    );
+  expect(await state("q-journeys")).toBe("needed");
+  expect(await state("q-name")).toBe("open");
+  expect(await state("FR-016-agree")).toBe("needed");
+  await expect(ask(page, "FR-016-agree").locator(".ask.needed")).toHaveCount(1);
+  await ask(page, "q-journeys").getByRole("button", { name: "One" }).click();
+  await expect.poll(() => state("q-journeys")).toBe("answered");
+  await expect(ask(page, "q-journeys").locator(".ask.needed")).toHaveCount(0);
+  await ask(page, "q-journeys").getByRole("button", { name: "Remove" }).click();
+  await ask(page, "q-journeys").getByRole("button", { name: "Remove" }).click({ delay: 600 });
+  await expect.poll(() => state("q-journeys")).toBe("needed");
+  // Turning Pipeup off takes the attribute away with the place.
+  await page.evaluate(() => (window as any).pu.unmount());
+  expect(await state("q-journeys")).toBeNull();
+  await expect(page.locator("pipeup-place")).toHaveCount(0);
+});
+
+test("the page styles an ask by its variables and parts, and a grey accent gives full-ink controls", async ({
+  page,
+}) => {
+  await blank(page, "asks.html");
+  await page.addStyleTag({
+    content: `:root { --pipeup-ask-button-bg: rgb(240, 240, 230); --pipeup-ask-question-weight: 500 }
+      pipeup-place::part(option) { letter-spacing: 2px }`,
+  });
+  await load(page, CORE, addon("inline"));
+  await mount(page);
+  await expect.poll(() => page.evaluate(() => (window as any).Pipeup.addons()[0]?.state)).toBe("on");
+  const journeys = ask(page, "q-journeys");
+  await expect(journeys.getByRole("button", { name: "One" })).toHaveCSS(
+    "background-color",
+    "rgb(240, 240, 230)",
+  );
+  await expect(journeys.getByRole("button", { name: "One" })).toHaveCSS("letter-spacing", "2px");
+  await expect(journeys.locator(".q")).toHaveCSS("font-weight", "500");
+  // The grey accent (#8a8a86 on q-march): outlined in the text colour, the chosen button full ink, no tint.
+  const march = ask(page, "q-march");
+  await expect(march.locator(".ask.ink")).toHaveCount(1);
+  const text = await march
+    .locator(".ask")
+    .evaluate((e) => getComputedStyle(e).getPropertyValue("--pu-text").trim());
+  const yes = march.getByRole("button", { name: "Yes" });
+  const border = await yes.evaluate((e) => getComputedStyle(e).borderColor);
+  const asText = await march.locator(".ask").evaluate((e, t) => {
+    const i = document.createElement("i");
+    i.style.color = t;
+    e.append(i);
+    const c = getComputedStyle(i).color;
+    i.remove();
+    return c;
+  }, text);
+  expect(border).toBe(asText);
+  await expect(march.locator(".ask")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(ask(page, "q-journeys").locator(".ask.ink")).toHaveCount(0);
 });
 
 test("a choice is answered with one click, and changing it edits the one answer", async ({ page }) => {
@@ -80,7 +171,7 @@ test("a choice is answered with one click, and changing it edits the one answer"
     },
   ]);
   await openMenu(page);
-  await expect(page.locator(".menu.show")).toContainText("1 of 2 asks answered");
+  await expect(page.locator(".menu.show")).toContainText("1 of 3 asks answered");
 });
 
 test("changing an answer has one Cancel, which keeps the answer as it was", async ({ page }) => {
@@ -128,7 +219,7 @@ test("Remove asks once more, ignores a double-click, and puts the question back"
   await expect(journeys).not.toContainText("latest from");
   expect((await words(page, "q-journeys")).filter((w: { text: string }) => w.text === "One")).toEqual([]);
   await openMenu(page);
-  await expect(page.locator(".menu.show")).toContainText("0 of 2 asks answered");
+  await expect(page.locator(".menu.show")).toContainText("0 of 3 asks answered");
 });
 
 test("removing an answer with replies says so, and takes them too", async ({ browser }) => {
@@ -335,7 +426,7 @@ test("teardown leaves the page exactly as it was", async ({ page }) => {
   await load(page, CORE, addon("inline"));
   const before = await page.evaluate(() => document.documentElement.outerHTML);
   await mount(page);
-  await expect(page.locator("pipeup-place")).toHaveCount(4);
+  await expect(page.locator("pipeup-place")).toHaveCount(6);
   await ask(page, "q-journeys").getByRole("button", { name: "One" }).click();
   await page.evaluate(() => (window as any).pu.unmount());
   const after = await page.evaluate(() => ({

@@ -54,9 +54,26 @@ describe("reading an ask", () => {
       options: ["One", "Two"],
       other: true,
       needed: false,
+      look: "box",
+      label: true,
     });
     expect(agree).toMatchObject({ kind: "agree", options: ["Agree", "Needs change"], other: false });
-    expect(open).toMatchObject({ kind: "open", options: [], needed: true });
+    expect(open).toMatchObject({ kind: "open", options: [], needed: true, look: "box", label: true });
+    expect(
+      ask({
+        "data-pipeup-id": "b",
+        "data-pipeup-ask": "Agree?",
+        "data-pipeup-ask-look": "bare",
+        "data-pipeup-ask-label": "hidden",
+      }),
+    ).toMatchObject({ look: "bare", label: false });
+    // Anything else is the box look, with its question line.
+    expect(
+      ask({ "data-pipeup-id": "c", "data-pipeup-ask": "?", "data-pipeup-ask-look": "card" }),
+    ).toMatchObject({
+      look: "box",
+      label: true,
+    });
     expect(
       ask({ "data-pipeup-id": "x", "data-pipeup-ask": "?", "data-pipeup-ask-kind": "nope" }),
     ).toMatchObject({
