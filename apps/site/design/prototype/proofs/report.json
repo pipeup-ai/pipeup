@@ -1,12 +1,12 @@
 {
-  "date": "2026-11-10",
-  "source": "e2b6658a",
-  "build": "115eb0b2",
-  "runner": "Playwright, Chromium, 1440 × 900 unless a proof says otherwise",
+  "date": "2026-11-28",
+  "source": "2e988a65",
+  "build": "b9d1407b",
+  "runner": "Playwright 1.63.0, Chromium, 1440 × 900 unless a proof says otherwise",
   "totals": {
-    "pass": 73,
+    "pass": 96,
     "fail": 0,
-    "untested": 1
+    "untested": 3
   },
   "results": [
     {
@@ -140,6 +140,16 @@
       "shot": "AC-hide-comments-2.jpg"
     },
     {
+      "id": "AC-hide-comments-3",
+      "journey": "jny-come-back-later",
+      "step": "hide-comments",
+      "frs": [
+        "FR-036"
+      ],
+      "status": "pass",
+      "shot": "AC-hide-comments-3.jpg"
+    },
+    {
       "id": "AC-content-gone-1",
       "journey": "jny-come-back-later",
       "step": "content-gone",
@@ -158,6 +168,126 @@
       ],
       "status": "pass",
       "shot": "AC-content-gone-2.jpg"
+    },
+    {
+      "id": "AC-turn-on-in-safari-1",
+      "journey": "jny-comment-in-safari",
+      "step": "turn-on-in-safari",
+      "frs": [
+        "FR-030"
+      ],
+      "status": "pass",
+      "shot": "AC-turn-on-in-safari-1.jpg"
+    },
+    {
+      "id": "AC-turn-on-in-safari-2",
+      "journey": "jny-comment-in-safari",
+      "step": "turn-on-in-safari",
+      "frs": [
+        "FR-030"
+      ],
+      "status": "pass",
+      "shot": "AC-turn-on-in-safari-2.jpg"
+    },
+    {
+      "id": "AC-press-pipeup-1",
+      "journey": "jny-comment-in-safari",
+      "step": "press-pipeup",
+      "frs": [
+        "FR-031"
+      ],
+      "status": "pass",
+      "shot": "AC-press-pipeup-1.jpg"
+    },
+    {
+      "id": "AC-press-pipeup-2",
+      "journey": "jny-comment-in-safari",
+      "step": "press-pipeup",
+      "frs": [
+        "FR-031"
+      ],
+      "status": "pass",
+      "shot": "AC-press-pipeup-2.jpg"
+    },
+    {
+      "id": "AC-allow-once-1",
+      "journey": "jny-comment-in-safari",
+      "step": "allow-once",
+      "frs": [
+        "FR-032"
+      ],
+      "status": "pass",
+      "shot": "AC-allow-once-1.jpg"
+    },
+    {
+      "id": "AC-allow-once-2",
+      "journey": "jny-comment-in-safari",
+      "step": "allow-once",
+      "frs": [
+        "FR-032"
+      ],
+      "status": "pass",
+      "shot": "AC-allow-once-2.jpg"
+    },
+    {
+      "id": "AC-first-comment-1",
+      "journey": "jny-comment-in-safari",
+      "step": "first-comment",
+      "frs": [
+        "FR-033"
+      ],
+      "status": "pass",
+      "shot": "AC-first-comment-1.jpg"
+    },
+    {
+      "id": "AC-first-comment-2",
+      "journey": "jny-comment-in-safari",
+      "step": "first-comment",
+      "frs": [
+        "FR-033"
+      ],
+      "status": "untested",
+      "reason": "the prototype keeps one comment per page; a second comment in the same browser is Review a document's write-comment, where no such line exists"
+    },
+    {
+      "id": "AC-the-menu-1",
+      "journey": "jny-comment-in-safari",
+      "step": "the-menu",
+      "frs": [
+        "FR-034"
+      ],
+      "status": "pass",
+      "shot": "AC-the-menu-1.jpg"
+    },
+    {
+      "id": "AC-the-menu-2",
+      "journey": "jny-comment-in-safari",
+      "step": "the-menu",
+      "frs": [
+        "FR-034"
+      ],
+      "status": "pass",
+      "shot": "AC-the-menu-2.jpg"
+    },
+    {
+      "id": "AC-built-in-page-1",
+      "journey": "jny-comment-in-safari",
+      "step": "built-in-page",
+      "frs": [
+        "FR-035"
+      ],
+      "status": "pass",
+      "shot": "AC-built-in-page-1.jpg"
+    },
+    {
+      "id": "AC-built-in-page-2",
+      "journey": "jny-comment-in-safari",
+      "step": "built-in-page",
+      "frs": [
+        "FR-035"
+      ],
+      "status": "untested",
+      "reason": "the page's own Pipeup taking the shortcut is Review a document's behaviour; here the prototype says so instead of running two Pipeups"
     },
     {
       "id": "AC-all-comments-1",
@@ -198,6 +328,16 @@
       ],
       "status": "pass",
       "shot": "AC-all-comments-4.jpg"
+    },
+    {
+      "id": "AC-all-comments-5",
+      "journey": "jny-go-through-every-comment",
+      "step": "all-comments",
+      "frs": [
+        "FR-036"
+      ],
+      "status": "pass",
+      "shot": "AC-all-comments-5.jpg"
     },
     {
       "id": "AC-show-resolved-1",
@@ -260,6 +400,16 @@
       "shot": "AC-answer-a-thread-4.jpg"
     },
     {
+      "id": "AC-answer-a-thread-5",
+      "journey": "jny-manage-a-thread",
+      "step": "answer-a-thread",
+      "frs": [
+        "FR-036"
+      ],
+      "status": "pass",
+      "shot": "AC-answer-a-thread-5.jpg"
+    },
+    {
       "id": "AC-delete-a-thread-1",
       "journey": "jny-manage-a-thread",
       "step": "delete-a-thread",
@@ -288,6 +438,16 @@
       ],
       "status": "pass",
       "shot": "AC-delete-a-thread-3.jpg"
+    },
+    {
+      "id": "AC-delete-a-thread-4",
+      "journey": "jny-manage-a-thread",
+      "step": "delete-a-thread",
+      "frs": [
+        "FR-036"
+      ],
+      "status": "pass",
+      "shot": "AC-delete-a-thread-4.jpg"
     },
     {
       "id": "AC-resolve-a-thread-1",
@@ -320,6 +480,16 @@
       "shot": "AC-resolve-a-thread-3.jpg"
     },
     {
+      "id": "AC-resolve-a-thread-4",
+      "journey": "jny-manage-a-thread",
+      "step": "resolve-a-thread",
+      "frs": [
+        "FR-036"
+      ],
+      "status": "pass",
+      "shot": "AC-resolve-a-thread-4.jpg"
+    },
+    {
       "id": "AC-open-page-1",
       "journey": "jny-review-a-document",
       "step": "open-page",
@@ -338,6 +508,16 @@
       ],
       "status": "pass",
       "shot": "AC-open-page-2.jpg"
+    },
+    {
+      "id": "AC-open-page-3",
+      "journey": "jny-review-a-document",
+      "step": "open-page",
+      "frs": [
+        "FR-001"
+      ],
+      "status": "pass",
+      "shot": "AC-open-page-3.jpg"
     },
     {
       "id": "AC-pick-a-block-1",
@@ -380,6 +560,26 @@
       "shot": "AC-pick-a-block-3.jpg"
     },
     {
+      "id": "AC-pick-a-block-5",
+      "journey": "jny-review-a-document",
+      "step": "pick-a-block",
+      "frs": [
+        "FR-002"
+      ],
+      "status": "pass",
+      "shot": "AC-pick-a-block-5.jpg"
+    },
+    {
+      "id": "AC-pick-a-block-6",
+      "journey": "jny-review-a-document",
+      "step": "pick-a-block",
+      "frs": [
+        "FR-036"
+      ],
+      "status": "pass",
+      "shot": "AC-pick-a-block-6.jpg"
+    },
+    {
       "id": "AC-write-comment-1",
       "journey": "jny-review-a-document",
       "step": "write-comment",
@@ -408,6 +608,16 @@
       ],
       "status": "pass",
       "shot": "AC-write-comment-3.jpg"
+    },
+    {
+      "id": "AC-write-comment-4",
+      "journey": "jny-review-a-document",
+      "step": "write-comment",
+      "frs": [
+        "FR-036"
+      ],
+      "status": "pass",
+      "shot": "AC-write-comment-4.jpg"
     },
     {
       "id": "AC-read-thread-1",
@@ -440,6 +650,16 @@
       "shot": "AC-read-thread-3.jpg"
     },
     {
+      "id": "AC-read-thread-4",
+      "journey": "jny-review-a-document",
+      "step": "read-thread",
+      "frs": [
+        "FR-036"
+      ],
+      "status": "pass",
+      "shot": "AC-read-thread-4.jpg"
+    },
+    {
       "id": "AC-select-words-1",
       "journey": "jny-review-a-document",
       "step": "select-words",
@@ -470,6 +690,16 @@
       "shot": "AC-select-words-3.jpg"
     },
     {
+      "id": "AC-select-words-4",
+      "journey": "jny-review-a-document",
+      "step": "select-words",
+      "frs": [
+        "FR-036"
+      ],
+      "status": "pass",
+      "shot": "AC-select-words-4.jpg"
+    },
+    {
       "id": "AC-drop-a-pin-1",
       "journey": "jny-review-a-document",
       "step": "drop-a-pin",
@@ -498,6 +728,16 @@
       ],
       "status": "untested",
       "reason": "the runner cannot resize the window during a proof; a person drags the window narrower and wider and sees the pin stay under The path"
+    },
+    {
+      "id": "AC-drop-a-pin-4",
+      "journey": "jny-review-a-document",
+      "step": "drop-a-pin",
+      "frs": [
+        "FR-036"
+      ],
+      "status": "pass",
+      "shot": "AC-drop-a-pin-4.jpg"
     },
     {
       "id": "AC-copy-for-ai-1",
@@ -698,6 +938,16 @@
       ],
       "status": "pass",
       "shot": "AC-tap-to-comment-2.jpg"
+    },
+    {
+      "id": "AC-tap-to-comment-3",
+      "journey": "jny-review-on-a-phone",
+      "step": "tap-to-comment",
+      "frs": [
+        "FR-036"
+      ],
+      "status": "pass",
+      "shot": "AC-tap-to-comment-3.jpg"
     },
     {
       "id": "AC-all-comments-on-phone-1",

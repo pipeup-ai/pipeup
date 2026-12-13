@@ -1551,6 +1551,11 @@ an agent on the same computer is a later step and is not part of this one.)
   check at once. It makes no network request to do so when opened from a file on the person's computer, and when served
   from a website it reads only a file on that same site.
 
+**Agent reviews**
+- An author can invite an agent by listing its public key on selected pages. With the agents add-on, that agent can create an open thread anchored to a stable block id, with quoted words and a snapshot, using the replies file. Unlisted writers and forbidden operations are ignored and counted. No sign-in or server is needed.
+- `pipeup comment --page <page.html> --anchor <data-pipeup-id> "<words>"` creates a signed thread. It refuses an unlisted key, missing or ambiguous anchor, or invalid comment before writing anything. It prints the new thread id for replies. Private keys remain outside the page folder.
+- The person can reply, resolve and reopen these threads as usual; the agent can reply and mark addressed. Reading and copying comments include agent-created threads and their ids.
+
 **Addressed, and who closes**
 - **Addressed** is not resolved. A thread an agent says is addressed shows that plainly, with the note,
   and stays open until a person resolves it. A person can reopen it, and say what is still wrong.
@@ -1707,7 +1712,7 @@ longer downloads them. Everything §15b and §15c say about what a person sees a
   reply keeps the AI marking (§10), whichever add-on or file the reply came from.
 
 **What the add-on does**
-- Reads the replies file (§15b), keeps only replies from the agents the author listed, and says how many it ignored.
+- Reads the replies file (§15b), keeps only creates, replies, addressed notes and reactions from the agents the author listed, and says how many it ignored.
 - Adds the line about the agent to the menu, the sentence and **Check for replies** to All comments, and **Copy for
   my agent** and **Paste my agent's replies** to the menu (§15b).
 - Reads replies the person pastes from an agent (§15b). Pasting sends nothing anywhere.
@@ -2158,3 +2163,4 @@ and the newcomer passes needed; the maintainer allowed up to 70 KB).
 - 2026-11-25 — Freshness pass, with the maintainer: promises with no plan behind them are out (verified people, mentions by webhook or mail service, the author's relay with rooms and invites, a version lookup in the check); §13 says no relay is planned; §17 and §19 say less. `pipeup watch` no longer tells 0.6 pages apart (§15c).
 - 2026-11-27 — §7c: a page with Pipeup built in offers the extension in its menu, as one row first from the top ("Pipeup for Chrome"), opening to the store and to Don't tell me again; only where the browser has a public listing, only on Pipeup's own menu, not by touch, off with `data-pipeup-extension="off"`, remembered per site in this browser, no network. Visual spec design/extension-invite.html. §18 names it as 1.2. Not built.
 - 2026-11-27 — §7c built: the row, its two choices and the remembered choice in core (+0.9 KB; the budget goes to 68.5 KB). The store row is the store's name alone ("Chrome Web Store ↗"), since "Get it from the Chrome Web Store" didn't fit a sub-row at the menu's width. Chrome is the one browser on the list.
+- 2026-12-12 — Owner requested agent-created review threads: explicit page invitations, signed creates in the replies file, stable anchors, no sign-in, owner resolves (§15b).

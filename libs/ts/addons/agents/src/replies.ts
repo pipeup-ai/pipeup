@@ -50,13 +50,13 @@ export interface Replies {
 }
 
 /** Brings agents' replies into the document. Nothing is fetched unless an agent is listed. */
-export function startReplies(host: AddonHost): Replies {
+export function startReplies(host: AddonHost, changed: () => void = () => {}): Replies {
   const agents = listedAgents();
   let ignored = 0;
   let name = "";
   let live: HTMLScriptElement | null = null;
 
-  /** Takes what a replies file left behind, keeping only signed replies, addressed notes and reactions from listed agents. */
+  /** Takes what a replies file left behind, keeping only signed creates, replies, addressed notes and reactions from listed agents. */
   async function take(): Promise<number> {
     const queue = (globalThis as unknown as Record<string, unknown>)[QUEUE];
     if (!Array.isArray(queue)) return 0;
@@ -70,7 +70,13 @@ export function startReplies(host: AddonHost): Replies {
         if (
           b &&
           agents.includes(b.author) &&
-          (b.kind === "reply" || b.kind === "addressed" || b.kind === "react" || b.kind === "unreact")
+          (b.kind === "create" ||
+            b.kind === "reply" ||
+            b.kind === "addressed" ||
+            b.kind === "react" ||
+            b.kind === "unreact") &&
+          typeof b.name === "string" &&
+          /^AI assistant(?: · .+)?$/.test(b.name)
         ) {
           keep.push(op);
           if (b.name === "AI assistant" || b.name.startsWith("AI assistant ")) name = b.name.replace(AI, "");
@@ -118,7 +124,10 @@ export function startReplies(host: AddonHost): Replies {
     looking = true;
     void check()
       .catch(() => {})
-      .finally(() => (looking = false));
+      .finally(() => {
+        looking = false;
+        changed();
+      });
   };
   let timer = 0;
   if (agents.length) {
@@ -126,7 +135,7 @@ export function startReplies(host: AddonHost): Replies {
     // New replies appear by themselves while the page is showing, and at once when it comes back into view.
     timer = window.setInterval(look, EVERY_MS);
     document.addEventListener("visibilitychange", look);
-  } else void take();
+  } else void take().then(changed);
 
   return {
     enabled: agents.length > 0,

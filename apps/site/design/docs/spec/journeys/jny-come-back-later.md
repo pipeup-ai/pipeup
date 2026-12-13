@@ -12,11 +12,12 @@ Maya picks up where she left off: her comments, her name and her choices are kep
 ![Reopen the page with its comments](../../references/screens/jny-come-back-later/reopen-page--default--desktop--dark.png)
 
 - **FR-023** Comments, the reviewer's name, the theme and the hidden choice are kept for a page in the browser it was reviewed in, and come back when the page is reopened.
+- Also: FR-036, FR-037 (cross-cutting, in the overview)
 
 <details><summary>Acceptance criteria (2)</summary>
 
-- **AC-reopen-page-1** (FR-023): Given three threads made earlier, when the page is reopened in the same browser, then the three cards, the highlight and the pin are back and the tag reads 3. _(proven in the prototype, 2026-11-10)_
-- **AC-reopen-page-2** (FR-023): Given a name given earlier, when the page is reopened, then every card shows it. _(proven in the prototype, 2026-11-10)_
+- **AC-reopen-page-1** (FR-023): Given three threads made earlier, when the page is reopened in the same browser, then the three cards, the highlight and the pin are back and the tag reads 3. _(proven in the prototype, 2026-11-28)_
+- **AC-reopen-page-2** (FR-023): Given a name given earlier, when the page is reopened, then every card shows it. _(proven in the prototype, 2026-11-28)_
 
 </details>
 
@@ -27,11 +28,14 @@ Wording (text the mock does not show as it is; `{…}` is what the data fills in
 - "Hide comments · On": the menu row while comments are hidden.
 
 - **FR-025** Hide comments puts every card, highlight and pin out of sight until it is turned off, while the control still counts the open threads, and the choice is kept for the page in that browser.
+- Also: FR-036, FR-037 (cross-cutting, in the overview)
 
-<details><summary>Acceptance criteria (2)</summary>
+<details><summary>Acceptance criteria (3)</summary>
 
-- **AC-hide-comments-1** (FR-025): Given three threads showing, when Maya turns on Hide comments, then no card, highlight or pin shows and the tag still reads 3. _(proven in the prototype, 2026-11-10)_
-- **AC-hide-comments-2** (FR-025): Given comments hidden, when she reopens the page, then they are still hidden and the menu row reads On. _(proven in the prototype, 2026-11-10)_
+- **AC-hide-comments-1** (FR-025): Given three threads showing, when Maya turns on Hide comments, then no card, highlight or pin shows and the tag still reads 3. _(proven in the prototype, 2026-11-28)_
+- **AC-hide-comments-2** (FR-025): Given comments hidden, when she reopens the page, then they are still hidden and the menu row reads On. _(proven in the prototype, 2026-11-28)_
+- **AC-hide-comments-3** (FR-036): Given threads, when she turns Hide comments on and off, then no block moves. _(proven in the prototype, 2026-11-28)_
+  - Set up: three threads with Hide comments off, as on Reopen the page
 
 </details>
 
@@ -40,13 +44,15 @@ Wording (text the mock does not show as it is; `{…}` is what the data fills in
 
 Wording (text the mock does not show as it is; `{…}` is what the data fills in):
 - "Content gone · was in {section}": above a thread whose content left the page.
+- "Is this the right place?": in the open card of a thread found by looking alike, with Yes, Not here and It's gone; anyone reading can answer, and the answer is kept for everyone.
+- "Click where this comment belongs": comment mode's hint after Not here; the next click moves the thread there, Esc cancels.
 
 - **FR-026** A thread whose content is gone from the page stays listed and counted in All comments, marked as content gone with where it was, and is never dropped or attached to the wrong place.
 
 <details><summary>Acceptance criteria (2)</summary>
 
-- **AC-content-gone-1** (FR-026): Given a thread on a paragraph that was cut, when Maya opens All comments, then the thread is listed with "Content gone · was in The river" and the tag counts it. _(proven in the prototype, 2026-11-10)_
-- **AC-content-gone-2** (FR-026): Given that thread, when she copies as Markdown, then the text holds it with where it was. _(proven in the prototype, 2026-11-10)_
+- **AC-content-gone-1** (FR-026): Given a thread on a paragraph that was cut, when Maya opens All comments, then the thread is listed with "Content gone · was in The river" and the tag counts it. _(proven in the prototype, 2026-11-28)_
+- **AC-content-gone-2** (FR-026): Given that thread, when she copies as Markdown, then the text holds it with where it was. _(proven in the prototype, 2026-11-28)_
 
 </details>
 
