@@ -7,6 +7,13 @@ change the API and the stored comment format.
 
 ## [Unreleased]
 
+### Added
+
+- A page with Pipeup built in offers Pipeup for browsers in its menu, once: a row named for the browser ("Pipeup for Chrome") that opens to the store and to Don't tell me again. Only where the store listing is public (Chrome, for now), only on Pipeup's own menu, never by touch; off with `data-pipeup-extension="off"`; remembered per site in this browser; no network (spec §7c).
+
+### Changed
+
+- The size budget is 68.5 KB (from 67.5 KB) for the offer above (+0.9 KB).
 - The public design workspace and its prototype carry Pipeup 1.2.0 and the agents add-on locally, enabling invited signed reviews without a CDN connection.
 
 ## [1.2.0] - 2026-12-12
