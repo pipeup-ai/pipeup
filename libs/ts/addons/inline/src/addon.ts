@@ -254,6 +254,8 @@ function spot(host: AddonHost, at: Element, ask: Ask | null, shown: () => boolea
   if (ask) readable(box);
 
   let open = false;
+  /** Turned off: a render that was in flight (an answer's post resolving) must not touch the page again. */
+  let dead = false;
   /** The reviewer is changing their answer (or has none yet). */
   let changing = false;
   /** What the controls were last drawn for, so words being written are never redrawn away. */
@@ -479,6 +481,7 @@ function spot(host: AddonHost, at: Element, ask: Ask | null, shown: () => boolea
   }
 
   function render(): void {
+    if (dead) return;
     const threads = host.document.threads();
     const t = ask ? tally(ask, threads, me, agents()) : null;
     const mine = t?.mine ?? null;
@@ -532,7 +535,10 @@ function spot(host: AddonHost, at: Element, ask: Ask | null, shown: () => boolea
     render,
     focus: () =>
       (root.querySelector("button, textarea") as HTMLElement | null)?.focus({ preventScroll: true }),
-    off: () => at.removeAttribute(STATE),
+    off: () => {
+      dead = true;
+      at.removeAttribute(STATE);
+    },
   };
 }
 

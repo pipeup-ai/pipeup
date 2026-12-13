@@ -428,6 +428,7 @@ test("teardown leaves the page exactly as it was", async ({ page }) => {
   await mount(page);
   await expect(page.locator("pipeup-place")).toHaveCount(6);
   await ask(page, "q-journeys").getByRole("button", { name: "One" }).click();
+  await expect(ask(page, "q-journeys")).toContainText("You said One");
   await page.evaluate(() => (window as any).pu.unmount());
   const after = await page.evaluate(() => ({
     html: document.documentElement.outerHTML,
