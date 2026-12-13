@@ -56,7 +56,7 @@ export function createAddon(): PipeupAddon {
     needs: ["menu", "status", "notify", "listnote", "dialog", "styles", "paste"],
     network: { when: "page-configured", to: ["page"], says: SAYS },
     setup(host: AddonHost) {
-      const replies = startReplies(host);
+      const replies = startReplies(host, () => paint());
       const offStyles = host.addStyles(STYLES);
       const openCount = () =>
         (host.document.threads() as readonly Thread[]).filter((t) => !t.resolved).length;
@@ -85,7 +85,7 @@ export function createAddon(): PipeupAddon {
               }
             : null,
         );
-        if (!replies.enabled) return host.setListNote(null);
+        if (!replies.enabled && !replies.ignored()) return host.setListNote(null);
         const t = replies.tally(host.document.threads() as readonly Thread[]);
         const who = agentName() || "An agent";
         const said = t.answered

@@ -359,7 +359,7 @@
     } else { miss("problem_when"); miss("problem_then"); problem = Q.problem_when; }
     if (has("idea_given")) {
       miss("idea_today");
-      idea = "With " + P + ", " + endStop(val("idea_given")) + (has("idea_today") ? " Today, instead, " + endStop(val("idea_today")) : "");
+      idea = "With " + P + ", " + endStop(val("idea_given")) + (has("idea_today") ? " Today, instead, " + endStop(val("idea_today")) : "") + (has("idea_imagine") ? " Imagine: " + endStop(val("idea_imagine")) : "");
     } else { miss("idea_given"); miss("idea_today"); idea = Q.idea_given; }
     if (has("outcome_works")) {
       var kinds = knowWords();
