@@ -1,19 +1,19 @@
 {
   "v": 1,
-  "at": "2026-11-25T22:20:11.168Z",
-  "expires": "2027-02-23T22:20:11.168Z",
-  "latest": "1.1.0",
+  "at": "2026-12-13T00:49:09.036Z",
+  "expires": "2027-03-13T00:49:09.036Z",
+  "latest": "1.2.0",
   "minimum": "0.5.0",
   "versions": {
-    "1.1.0": {
-      "date": "2026-11-25",
-      "integrity": "sha384-UYNs9fSoacI36Qr8J/GuLazXlHCXtrWOkn0/gH6lBDT6RFIsDY1zzi2xLwZ94aOc",
-      "notes": "https://github.com/pipeup-ai/pipeup/releases/tag/v1.1.0"
+    "1.2.0": {
+      "date": "2026-12-13",
+      "integrity": "sha384-y3ttelyFDwOUt8P1vG1CRjWwLRKdgW8oxu8VggB1JlRjbuhY/q0qKprBSz9LUekw",
+      "notes": "https://github.com/pipeup-ai/pipeup/releases/tag/v1.2.0"
     }
   },
   "advisories": [],
   "sig": {
     "key": "k1",
-    "value": "_-z2e3sfECtVPlMTc5jIcU0Qr459qNVOQEqxnoad0nyJrbNy6G2NFKhUOrtbnmAzVQf-qnqjWs1wS2iZijj9AQ"
+    "value": "qwXgJeg4JbmQoWH9KdKe3lKLLsjQ2U_O-WcoFO-ZmZvwj4Z9OAjdtgBaJHutC_C24PYgKbcDAyw5xooRNNaBCQ"
   }
 }
