@@ -1,10 +1,10 @@
 {
-  "date": "2026-11-26",
-  "source": "8de84127",
-  "build": "058a6b30",
+  "date": "2026-11-28",
+  "source": "2e988a65",
+  "build": "b9d1407b",
   "runner": "Playwright 1.63.0, Chromium, 1440 × 900 unless a proof says otherwise",
   "totals": {
-    "pass": 85,
+    "pass": 96,
     "fail": 0,
     "untested": 3
   },
@@ -138,6 +138,16 @@
       ],
       "status": "pass",
       "shot": "AC-hide-comments-2.jpg"
+    },
+    {
+      "id": "AC-hide-comments-3",
+      "journey": "jny-come-back-later",
+      "step": "hide-comments",
+      "frs": [
+        "FR-036"
+      ],
+      "status": "pass",
+      "shot": "AC-hide-comments-3.jpg"
     },
     {
       "id": "AC-content-gone-1",
@@ -320,6 +330,16 @@
       "shot": "AC-all-comments-4.jpg"
     },
     {
+      "id": "AC-all-comments-5",
+      "journey": "jny-go-through-every-comment",
+      "step": "all-comments",
+      "frs": [
+        "FR-036"
+      ],
+      "status": "pass",
+      "shot": "AC-all-comments-5.jpg"
+    },
+    {
       "id": "AC-show-resolved-1",
       "journey": "jny-go-through-every-comment",
       "step": "show-resolved",
@@ -380,6 +400,16 @@
       "shot": "AC-answer-a-thread-4.jpg"
     },
     {
+      "id": "AC-answer-a-thread-5",
+      "journey": "jny-manage-a-thread",
+      "step": "answer-a-thread",
+      "frs": [
+        "FR-036"
+      ],
+      "status": "pass",
+      "shot": "AC-answer-a-thread-5.jpg"
+    },
+    {
       "id": "AC-delete-a-thread-1",
       "journey": "jny-manage-a-thread",
       "step": "delete-a-thread",
@@ -410,6 +440,16 @@
       "shot": "AC-delete-a-thread-3.jpg"
     },
     {
+      "id": "AC-delete-a-thread-4",
+      "journey": "jny-manage-a-thread",
+      "step": "delete-a-thread",
+      "frs": [
+        "FR-036"
+      ],
+      "status": "pass",
+      "shot": "AC-delete-a-thread-4.jpg"
+    },
+    {
       "id": "AC-resolve-a-thread-1",
       "journey": "jny-manage-a-thread",
       "step": "resolve-a-thread",
@@ -438,6 +478,16 @@
       ],
       "status": "pass",
       "shot": "AC-resolve-a-thread-3.jpg"
+    },
+    {
+      "id": "AC-resolve-a-thread-4",
+      "journey": "jny-manage-a-thread",
+      "step": "resolve-a-thread",
+      "frs": [
+        "FR-036"
+      ],
+      "status": "pass",
+      "shot": "AC-resolve-a-thread-4.jpg"
     },
     {
       "id": "AC-open-page-1",
@@ -520,6 +570,16 @@
       "shot": "AC-pick-a-block-5.jpg"
     },
     {
+      "id": "AC-pick-a-block-6",
+      "journey": "jny-review-a-document",
+      "step": "pick-a-block",
+      "frs": [
+        "FR-036"
+      ],
+      "status": "pass",
+      "shot": "AC-pick-a-block-6.jpg"
+    },
+    {
       "id": "AC-write-comment-1",
       "journey": "jny-review-a-document",
       "step": "write-comment",
@@ -548,6 +608,16 @@
       ],
       "status": "pass",
       "shot": "AC-write-comment-3.jpg"
+    },
+    {
+      "id": "AC-write-comment-4",
+      "journey": "jny-review-a-document",
+      "step": "write-comment",
+      "frs": [
+        "FR-036"
+      ],
+      "status": "pass",
+      "shot": "AC-write-comment-4.jpg"
     },
     {
       "id": "AC-read-thread-1",
@@ -580,6 +650,16 @@
       "shot": "AC-read-thread-3.jpg"
     },
     {
+      "id": "AC-read-thread-4",
+      "journey": "jny-review-a-document",
+      "step": "read-thread",
+      "frs": [
+        "FR-036"
+      ],
+      "status": "pass",
+      "shot": "AC-read-thread-4.jpg"
+    },
+    {
       "id": "AC-select-words-1",
       "journey": "jny-review-a-document",
       "step": "select-words",
@@ -610,6 +690,16 @@
       "shot": "AC-select-words-3.jpg"
     },
     {
+      "id": "AC-select-words-4",
+      "journey": "jny-review-a-document",
+      "step": "select-words",
+      "frs": [
+        "FR-036"
+      ],
+      "status": "pass",
+      "shot": "AC-select-words-4.jpg"
+    },
+    {
       "id": "AC-drop-a-pin-1",
       "journey": "jny-review-a-document",
       "step": "drop-a-pin",
@@ -638,6 +728,16 @@
       ],
       "status": "untested",
       "reason": "the runner cannot resize the window during a proof; a person drags the window narrower and wider and sees the pin stay under The path"
+    },
+    {
+      "id": "AC-drop-a-pin-4",
+      "journey": "jny-review-a-document",
+      "step": "drop-a-pin",
+      "frs": [
+        "FR-036"
+      ],
+      "status": "pass",
+      "shot": "AC-drop-a-pin-4.jpg"
     },
     {
       "id": "AC-copy-for-ai-1",
@@ -838,6 +938,16 @@
       ],
       "status": "pass",
       "shot": "AC-tap-to-comment-2.jpg"
+    },
+    {
+      "id": "AC-tap-to-comment-3",
+      "journey": "jny-review-on-a-phone",
+      "step": "tap-to-comment",
+      "frs": [
+        "FR-036"
+      ],
+      "status": "pass",
+      "shot": "AC-tap-to-comment-3.jpg"
     },
     {
       "id": "AC-all-comments-on-phone-1",

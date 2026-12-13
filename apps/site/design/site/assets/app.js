@@ -29,7 +29,7 @@
  *   [data-tip="…"]                 any element: its text shows in one .tip tooltip on hover and focus (Esc hides it).
  *   [data-tabs]                    a data pack page: [role=tab][data-tab] and [data-tabpanel] scenario panels, one at a
  *       time; "#<scenario>" opens one, and view state is { scenario, label }.
- *       Tabs: [data-views][role=tablist] > a[role=tab][data-view="storyboard|flow|screens"], each controlling a
+ *       Tabs: [data-views] > [role=tablist] > a[role=tab][data-view="storyboard|flow|screens"], each controlling a
  *       [role=tabpanel][data-board] (#storyboard, #flow, #screens). One panel shows at a time; arrow keys, Home and
  *       End move along the tabs. On Storyboard or System flow [data-viewer] gets .in-board, the hash is
  *       "#storyboard" or "#flow", ← → move between tabs, and view state is { view, config, label }. a[data-goto]
@@ -64,8 +64,8 @@
  *   and specimens write it with replaceState; every page reads settings from it. Settings also persist per
  *   reader in localStorage "da-settings" (non-defaults only); the hash wins; Reset clears both.
  *
- * PIPEUP 0.9.1 — checked read-only against the Pipeup source (v0.8.1 tag and its changelog) on 2026-10-19, again
- *   on 2026-10-30 for v0.8.2, on 2026-11-01 for v0.9.0 and on 2026-11-06 for v0.9.1, compact inline asks (v0.9.0 tag: setViewState, onReveal and comments are
+ * PIPEUP 1.1.0 (API and stored format stable since 1.0, unchanged for what this file uses) — checked read-only against the Pipeup source (v0.8.1 tag and its changelog) on 2026-10-19, again
+ *   on 2026-10-30 for v0.8.2, on 2026-11-01 for v0.9.0 on 2026-11-06 for v0.9.1 and on 2026-11-27 for v1.1.0 (its changelog), compact inline asks (v0.9.0 tag: setViewState, onReveal and comments are
  *   exported as before, data-pipeup-layout="bubbles" and the reserve gutter are unchanged, src/crypto unchanged).
  *   Pin: designup/vendor/pipeup.json, with the agents, voice and inline add-ons every reviewed page loads beside it.
  *   Every integrity comes from the v0.9.0 release notes, checked against the files jsDelivr serves; the core's is also
@@ -420,8 +420,10 @@
       if (!a || !b) { node.textContent = "—"; return; }
       var la = luminance(a), lb = luminance(b);
       var ratio = (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
-      var result = ratio >= 4.5 ? "pass" : ratio >= 3 ? "large" : "fail";
-      node.textContent = ratio.toFixed(2) + ":1 · " + (result === "pass" ? "AA" : result === "large" ? "AA large text only" : "fails AA");
+      // A pair's own minimum (FR-457): text 4.5:1 unless it names more; a line, control or surface step its own.
+      var min = parseFloat(node.getAttribute("data-contrast-min") || "4.5");
+      var result = ratio >= min ? "pass" : (min === 4.5 && ratio >= 3) ? "large" : "fail";
+      node.textContent = ratio.toFixed(2) + ":1 · " + (result === "pass" ? (min === 4.5 ? "AA" : "meets " + min + ":1") : result === "large" ? "AA large text only" : "needs " + min + ":1");
       node.setAttribute("data-contrast-result", result);
     });
   }
@@ -492,12 +494,20 @@
     var island = clone.firstElementChild;
     if (!island || !shot.clientWidth) return;
     var w = island.offsetWidth, h = island.offsetHeight;
+    // A component with almost no width of its own (its parts stretch to whatever room they get, like two halves side
+    // by side) is laid out at a working width first, so it is not blown up to fill the tile.
+    if (w && w < 240 && !shot.hasAttribute("data-frame") && !island.hasAttribute("data-fit-wide")) {
+      island.setAttribute("data-fit-wide", "");
+      island.style.setProperty("--ds-frame-w", "640px");
+      w = island.offsetWidth; h = island.offsetHeight;
+    }
     if (!w || !h) return;
-    // The shot's rounded corner (10px) must never cut the design. A component sample sits inset by more than the
-    // radius; a whole screen by 4px, more than the 3px that keeps even its very corner inside the arc (10 × (1 − 1/√2)).
-    // A slide fills its frame edge to edge: its frame's corner is small and its own background meets it (FR-201).
-    var inset = shot.getAttribute("data-frame") === "slide" ? 0 : shot.hasAttribute("data-frame") ? 4 : 12;
-    var s = Math.max(0.01, (shot.clientWidth - 2 * inset) / w);
+    // A whole screen or slide fills its frame edge to edge, so the frame's rounded corner is the picture's corner and
+    // no square corner shows inside a round one (FR-201, FR-508). A component sample sits inset by more than the
+    // radius, on the frame's white, so its own corners show whole.
+    var inset = shot.hasAttribute("data-frame") ? 0 : 12;
+    // Never more than twice its size: a small sample is shown larger, never as a giant crop.
+    var s = Math.min(2, Math.max(0.01, (shot.clientWidth - 2 * inset) / w));
     shot.style.setProperty("--fit", String(s));
     shot.style.setProperty("--inset", inset + "px");
     // A cropped shot (data-crop: a long page shown as a picture of its top) stops at its frame's proportions.
@@ -546,7 +556,7 @@
     var w = vb[2], h = vb[3];
     if (!w || !h) return;
     var s = 1;
-    if (window.matchMedia && !window.matchMedia("(max-width: 760px)").matches) {
+    if (!wrap.closest(".system-doc") && window.matchMedia && !window.matchMedia("(max-width: 760px)").matches) {
       var availW = wrap.clientWidth;
       s = Math.min(1, availW / w);
       var board = wrap.closest(".board");
@@ -570,12 +580,38 @@
     wrap.classList.toggle("is-scroll", Math.floor(w * s) > wrap.clientWidth + 1);
   }
 
+  // In the header the readiness row has only the room the name and the toolbar leave it (FR-549): its pictures show
+  // from the first while they fit, and the rest step aside; every one is still in the full view under the arrow.
+  // A picture of bars over time gives way a bar at a time, the oldest first, so the most recent always show; only when
+  // it is down to a few bars does the whole picture step aside.
+  function fitSparks(row) {
+    var kids = Array.prototype.slice.call(row.children);
+    kids.forEach(function (k) { k.hidden = false; $$(".wz-cols > i", k).forEach(function (b) { b.hidden = false; }); });
+    var MIN_BARS = 4;
+    for (var i = kids.length - 1; i >= 0 && row.scrollWidth > row.clientWidth + 1; ) {
+      var bars = $$(".wz-cols > i:not([hidden])", kids[i]);
+      if (bars.length > MIN_BARS) { bars[0].hidden = true; continue; }
+      kids[i].hidden = true;
+      i--;
+    }
+  }
+
   function fitAll() {
     var head = $(".pagehead");
     if (head) doc.documentElement.style.setProperty("--pagehead-h", head.offsetHeight + "px");
+    // What is pinned above the page, for its controls to stay in view under it (FR-503): the page's header, or on a
+    // phone, where the header is hidden, the sidebar become the top bar.
+    var side = $(".side");
+    var above = head && head.offsetHeight ? head.offsetHeight : (side && side.offsetHeight && side.offsetHeight < window.innerHeight / 2 && window.getComputedStyle(side).position === "sticky" ? side.offsetHeight : 0);
+    doc.documentElement.style.setProperty("--pagebar-top", above + "px");
+    // The phone's top bar (the sidebar become a bar): the header pins under it and lifts its toolbar into it (FR-549).
+    doc.documentElement.style.setProperty("--side-h", (side && side.offsetHeight < window.innerHeight / 2 ? side.offsetHeight : 0) + "px");
+    var headActs = $(".pagehead .head__acts, .pagehead .ws-head__acts");
+    if (headActs) doc.documentElement.style.setProperty("--head-acts-w", (headActs.offsetWidth + 24) + "px");
     $$(".frame-fit").forEach(fitFrame);
     $$(".shot").forEach(fitShot);
     $$(".flowwrap").forEach(fitFlow);
+    $$(".ws-band--head .wzx-sparks").forEach(fitSparks);
     $$(".ds-root.ds-spec [data-variant] > .ds-stack--screen").forEach(fitSpecScreen);
   }
 
@@ -667,6 +703,8 @@
   var tipNode = null, tipFor = null;
   function sideCollapsed() { return doc.documentElement.getAttribute("data-side") === "collapsed"; }
   function showTip(target) {
+    // No tooltip over an open menu: while a prompt's menu (or any toolbar menu) is open, tooltips wait (FR-551).
+    if ($("[data-prompt-menu][aria-expanded=\"true\"]") || $(":is(.pagehead, .pagebar, .toolbar) details[open]")) return;
     var text = target.getAttribute("data-tip");
     var inSide = !!target.closest(".side");
     // Expanded, a sidebar entry shows its tooltip only when its label is cut short with "…" (the toggle always does).
@@ -685,10 +723,19 @@
     tipFor = target;
     var r = target.getBoundingClientRect();
     tipNode.textContent = text;
+    // The sidebar's top row (its mark and its toggle) is level with the header: its tip goes below, clear of the icon.
+    if (inSide && target.closest(".side-top")) inSide = false;
     var place = inSide ? "right" : target.getAttribute("data-tip-place") === "above" ? "above" : "below";
     tipNode.setAttribute("data-place", place);
     var left = inSide ? r.right + 8 : r.left + r.width / 2;
-    if (!inSide) left = Math.max(12 + 0, Math.min(left, window.innerWidth - 12));
+    if (!inSide) {
+      // It keeps its own width (one line where it fits) and moves in from the window's edge rather than wrapping (FR-551).
+      var was = tipNode.hidden;
+      tipNode.style.visibility = "hidden"; tipNode.hidden = false;
+      var half = tipNode.offsetWidth / 2;
+      tipNode.hidden = was; tipNode.style.visibility = "";
+      left = Math.max(12 + half, Math.min(left, window.innerWidth - 12 - half));
+    }
     tipNode.style.left = Math.round(left) + "px";
     tipNode.style.top = Math.round(inSide ? r.top + r.height / 2 : place === "above" ? r.top - 6 : r.bottom + 6) + "px";
     target.setAttribute("aria-describedby", "da-tip");
@@ -700,8 +747,16 @@
     if (tipNode) leave(tipNode);
   }
   function initTips() {
-    var over = function (e) { var t = e.target.closest && e.target.closest("[data-tip]"); if (t && t !== tipFor) showTip(t); };
-    var out = function (e) { var t = e.target.closest && e.target.closest("[data-tip]"); if (t && t === tipFor && !(e.relatedTarget && t.contains(e.relatedTarget))) hideTip(); };
+    // A click is the tip's job done: it goes, and stays away from that control until the pointer leaves it (FR-551).
+    var muted = null;
+    var over = function (e) { var t = e.target.closest && e.target.closest("[data-tip]"); if (t && t !== tipFor && t !== muted) showTip(t); };
+    var out = function (e) {
+      var t = e.target.closest && e.target.closest("[data-tip]");
+      var leaving = t && !(e.relatedTarget && t.contains(e.relatedTarget));
+      if (leaving && t === muted) muted = null;
+      if (leaving && t === tipFor) hideTip();
+    };
+    doc.addEventListener("click", function (e) { var t = e.target.closest && e.target.closest("[data-tip]"); if (t) { muted = t; hideTip(); } }, true);
     doc.addEventListener("mouseover", over);
     doc.addEventListener("mouseout", out);
     doc.addEventListener("focusin", over);
@@ -724,8 +779,7 @@
     // Collapsed on a wide screen, the product's mark is the control that expands the sidebar (FR-317): the separate
     // control leaves the rail, and the mark's tooltip and name say what it does. On a phone it stays a link home.
     var brand = $(".side .brand");
-    var brandTip = brand ? brand.getAttribute("data-tip") || "" : "";
-    var phone = function () { return !!(window.matchMedia && window.matchMedia("(max-width: 760px)").matches); };
+        var phone = function () { return !!(window.matchMedia && window.matchMedia("(max-width: 760px)").matches); };
     var rail = function () { return sideCollapsed() && !phone(); };
     // What the mark does says itself: on a phone it opens the navigation (FR-319); collapsed on a wide screen it
     // expands the sidebar (FR-317); otherwise it goes home.
@@ -736,8 +790,13 @@
         brand.setAttribute("data-tip", open ? "Close the navigation" : "Open the navigation");
         brand.setAttribute("aria-label", open ? "Close the navigation" : "Open the navigation");
         brand.setAttribute("aria-expanded", open ? "true" : "false");
-      } else if (sideCollapsed()) { brand.setAttribute("data-tip", "Expand the sidebar  ["); brand.setAttribute("aria-label", "Expand the sidebar"); brand.setAttribute("aria-expanded", "false"); }
-      else { brand.setAttribute("data-tip", brandTip); brand.removeAttribute("aria-label"); brand.removeAttribute("aria-expanded"); }
+      } else {
+        // On a wide screen the mark and name are the sidebar's toggle (FR-550), never a way home: Workspace is in the list.
+        var c = sideCollapsed();
+        brand.setAttribute("data-tip", (c ? "Expand the sidebar" : "Collapse the sidebar") + "  [");
+        brand.setAttribute("aria-label", c ? "Expand the sidebar" : "Collapse the sidebar");
+        brand.setAttribute("aria-expanded", c ? "false" : "true");
+      }
     };
     var openSheet = function (open) {
       if (open) { root.removeAttribute("data-nav-leaving"); root.setAttribute("data-nav-sheet", ""); labelBrand(); return; }
@@ -761,13 +820,39 @@
     set(stored ? stored === "collapsed" : !!narrow, false);
     // Ease the width only after the first paint, so a remembered choice never animates on arrival.
     window.requestAnimationFrame(function () { window.requestAnimationFrame(function () { root.setAttribute("data-side-ready", ""); }); });
-    toggle.addEventListener("click", function () { set(!sideCollapsed(), true); });
+    // Collapsing and expanding move, never switch on and off (FR-359): the words stay where they are and the rail's edge
+    // slides over them, or back off them. Closing narrows the rail first (data-side-closing) and becomes the icon rail
+    // only once it is narrow; an open group folds up as it goes (data-side-fold) and unfolds as the rail widens.
+    // data-side-moving holds the words still (no ellipsis reflow) while the edge moves.
+    var moving = 0, side0 = $(".side");
+    var move = function (c) {
+      var settle = motionMs("--settle");
+      window.clearTimeout(moving);
+      if (!settle) { set(c, true); return; }
+      root.setAttribute("data-side-moving", "");
+      if (c) {
+        root.setAttribute("data-side-fold", ""); root.setAttribute("data-side-closing", "");
+        moving = window.setTimeout(function () {
+          // the icon rail takes over with its flyouts held back a moment, so none flashes out (data-side-settling)
+          root.setAttribute("data-side-settling", ""); set(true, true);
+          root.removeAttribute("data-side-closing"); root.removeAttribute("data-side-fold"); root.removeAttribute("data-side-moving");
+          if (side0) side0.scrollLeft = 0;
+          moving = window.setTimeout(function () { root.removeAttribute("data-side-settling"); }, settle);
+        }, settle);
+      } else {
+        root.setAttribute("data-side-fold", ""); set(false, true);
+        window.requestAnimationFrame(function () { window.requestAnimationFrame(function () { root.removeAttribute("data-side-fold"); }); });
+        moving = window.setTimeout(function () { root.removeAttribute("data-side-moving"); }, settle);
+      }
+    };
+    toggle.addEventListener("click", function () { move(!sideCollapsed()); });
     if (brand) brand.addEventListener("click", function (e) {
       if (phone()) { e.preventDefault(); openSheet(!root.hasAttribute("data-nav-sheet")); return; }
-      if (!rail()) return;
       e.preventDefault();
-      set(false, true);
-      toggle.focus();
+      var wasRail = rail();
+      move(!sideCollapsed());
+      // expanding from the rail: the control is still under the rail's edge, so focusing it must not scroll sideways
+      if (wasRail) { toggle.focus({ preventScroll: true }); if (side0) side0.scrollLeft = 0; }
     });
     // The sheet closes on Escape, when a place in it is chosen, and when the window grows past a phone's width.
     doc.addEventListener("keydown", function (e) { if (e.key === "Escape" && root.hasAttribute("data-nav-sheet")) { openSheet(false); if (brand) brand.focus(); } });
@@ -781,8 +866,538 @@
       var t = e.target;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
       e.preventDefault();
-      set(!sideCollapsed(), true);
+      move(!sideCollapsed());
     });
+  }
+
+  /* What this reader has seen and reviewed (FR-365, FR-366), kept in this browser for this site: every page opened,
+     the requirements read in the specification's review (outputs.js), and the pages they commented on. The Workspace's
+     Start here shows how much of the project that is, with Start again to forget it; the sidebar marks what is still
+     unseen. The owner (on the computer that serves the site, or ?as=owner) sees the workspace's status first. */
+  var SEEN = "da-seen:", REVIEWED = "da-reviewed:", SEEN_REQS = "da-seen-reqs:";
+  function readStore(k) { try { return JSON.parse(window.localStorage.getItem(k + SITE_ROOT) || "{}") || {}; } catch (e) { return {}; } }
+  function writeStore(k, v) { try { window.localStorage.setItem(k + SITE_ROOT, JSON.stringify(v)); } catch (e) { /* kept for this visit only */ } }
+  /* Whether this reader sees the owner's view (FR-370): on the computer that serves the site, or with ?as=owner, which
+     holds for the rest of the visit, page to page (?as=visitor too). A shared copy (FR-381) is only ever a reviewer's. */
+  var SHARED = doc.documentElement.hasAttribute("data-da-shared");
+  function readerAs() {
+    if (SHARED) return "visitor";
+    var as = queryParam("as");
+    try { if (as) window.sessionStorage.setItem("da-as", as); else as = window.sessionStorage.getItem("da-as") || ""; } catch (e) { /* this page only */ }
+    return as;
+  }
+  function ownerView() {
+    var as = readerAs();
+    return as ? as === "owner" : /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  }
+  /* A shared page says which share it is (FR-389), at the foot of the sidebar, or of the page without one. */
+  function initShared() {
+    var m = $('meta[name="designup-shared"]');
+    var d = m && /^(\d{4})-(\d{2})-(\d{2})$/.exec(m.getAttribute("content") || "");
+    if (!SHARED || !d) return;
+    var when = new Date(+d[1], +d[2] - 1, +d[3]).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+    var line = el("p", { class: "shared-on", "data-pipeup-ignore": "" }, "Shared " + when);
+    var foot = $(".side .footnav");
+    if (foot) foot.appendChild(line);
+    else { line.classList.add("shared-on--page"); doc.body.appendChild(line); }
+  }
+/* Send review, the welcome and the review indicator are review-share.js's (FR-387, FR-390, FR-392 to FR-397), loaded
+     on every page; the owner, served by npm run serve, drops a review file on the Workspace to add it (POST /reviews). */
+  function initReviewDrop() {
+    if (!ownerView() || !$(".ws-start") || !window.fetch || location.protocol === "file:") return;
+    fetch("/share", { headers: { Accept: "application/json" } }).then(function (r) { return r.ok; }, function () { return false; }).then(function (served) {
+      if (!served) return;
+      var veil = el("div", { class: "reviewdrop", hidden: "" }, "Drop the review file to add it (or paste the email it came in)");
+      doc.body.appendChild(veil);
+      var files = function (e) { return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], "Files") >= 0; };
+      doc.addEventListener("dragover", function (e) { if (!files(e)) return; e.preventDefault(); veil.hidden = false; });
+      doc.addEventListener("dragleave", function (e) { if (e.target === veil || !e.relatedTarget) veil.hidden = true; });
+      doc.addEventListener("drop", function (e) {
+        if (!files(e)) return;
+        e.preventDefault();
+        veil.hidden = true;
+        var list = Array.prototype.slice.call(e.dataTransfer.files || []);
+        var next = function (i, said) {
+          if (i >= list.length) { try { window.sessionStorage.setItem("da-share-said", said.join(" ")); } catch (er) { /* said once */ } location.reload(); return; }
+          list[i].text().then(function (t) {
+            return fetch("/reviews", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: t }) }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "not added"); return j; }); });
+          }).then(function (j) { said.push("Added " + j.reviewer + "'s review: " + j.threads + (j.threads === 1 ? " comment." : " comments.")); next(i + 1, said); }, function (err) { said.push(list[i].name + ": " + err.message); next(i + 1, said); });
+        };
+        next(0, []);
+      });
+      // A review that came by email (FR-388, FR-397): paste it anywhere on the Workspace, outside a text field.
+      doc.addEventListener("paste", function (e) {
+        var t = e.clipboardData && e.clipboardData.getData("text/plain");
+        if (!t || !/designup-review/.test(t) || (e.target.closest && e.target.closest("input, textarea, [contenteditable]"))) return;
+        e.preventDefault();
+        fetch("/reviews", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: t }) })
+          .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "it was not added"); return j; }); })
+          .then(function (j) { try { window.sessionStorage.setItem("da-share-said", "Added " + j.reviewer + "'s review: " + j.threads + (j.threads === 1 ? " comment." : " comments.")); } catch (er) { /* said once */ } location.reload(); },
+            function (err) { announce("That review was not added: " + err.message); var n = el("p", { class: "reviewdrop-said", role: "status" }, "That review was not added: " + err.message); var line = $(".ws-share"); if (line) line.parentNode.insertBefore(n, line.nextSibling); });
+      });
+      var said = ""; try { said = window.sessionStorage.getItem("da-share-said") || ""; if (said) window.sessionStorage.setItem("da-share-said", ""); } catch (e) { said = ""; }
+      if (said) { var note = el("p", { class: "reviewdrop-said", role: "status" }, said); var line = $(".ws-share"); if (line) line.parentNode.insertBefore(note, line.nextSibling); announce(said); }
+    });
+  }
+
+  /* Share for review (FR-383 to FR-385). Copy link ([data-share-copy]) wherever the share's link shows. On the Share
+     page ([data-share-page]), served by npm run serve, the steps work here: Get it ready (POST /share), then Download
+     share.zip and Open it as a reviewer; Save keeps its link and who reviewers send to (PUT /share/link). Opened any
+     other way, the page says what to ask the agent instead. */
+  var SHARE_SAID = "da-share-said";
+  /* A review request's actions (FR-421, FR-422), on its round page, for the owner: Remind opens their own email and,
+     served by npm run serve, records it; Close and Assign change the request there and reload. Opened another way,
+     the page says which command does it. */
+  function initRequests() {
+    if (!$(".reqpeople") && !$("[data-req-close]")) return;
+    var post = function (url, data) {
+      if (!window.fetch || location.protocol === "file:") return Promise.reject(new Error("not served"));
+      return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || r.status); return j; }); });
+    };
+    var say = function (words) { var n = $("[data-req-note]"); if (n) n.textContent = words; };
+    doc.addEventListener("click", function (e) {
+      var rem = e.target.closest && e.target.closest("[data-req-remind]");
+      if (rem) { post("/requests/remind", { round: rem.getAttribute("data-round"), name: rem.getAttribute("data-name") }).then(function () { setTimeout(function () { location.reload(); }, 600); }, function () { /* the email still opens */ }); return; }
+      var cl = e.target.closest && e.target.closest("[data-req-close]");
+      if (cl) {
+        cl.disabled = true;
+        post("/requests/close", { round: cl.getAttribute("data-round") }).then(function () { location.reload(); }, function (err) {
+          cl.disabled = false;
+          say(String(err.message) === "not served" ? "To close it here, open the site with npm run serve; or run npm run review -- close " + cl.getAttribute("data-round") + "." : "Could not close it: " + err.message);
+        });
+      }
+    });
+    doc.addEventListener("change", function (e) {
+      var s = e.target.closest && e.target.closest("[data-req-assign]");
+      if (!s || !s.value) return;
+      post("/requests/assign", { round: s.getAttribute("data-round"), reviewer: s.getAttribute("data-reviewer"), name: s.value }).then(function () { location.reload(); }, function (err) {
+        s.value = "";
+        say(String(err.message) === "not served" ? "To assign it here, open the site with npm run serve." : "Could not assign it: " + err.message);
+      });
+    });
+  }
+  /* The Assessment page (FR-429): Confirm records the name typed in "Confirm as"; Drop asks first. Served by
+     npm run serve; opened another way, the note says which command does it. */
+  function initAssess() {
+    if (!$("[data-assess-confirm], [data-assess-drop]")) return;
+    var note = function (w) { var n = $("[data-assess-note]"); if (n) n.textContent = w; };
+    var by = $("[data-assess-by]");
+    try { var kept = window.localStorage.getItem("da-assess-by"); if (by && kept && !by.value) by.value = kept; } catch (e) { /* not kept */ }
+    var post = function (url, data) {
+      if (!window.fetch || location.protocol === "file:") return Promise.reject(new Error("not served"));
+      return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || r.status); return j; }); });
+    };
+    doc.addEventListener("click", function (e) {
+      var c = e.target.closest && e.target.closest("[data-assess-confirm]");
+      var d = e.target.closest && e.target.closest("[data-assess-drop]");
+      if (!c && !d) return;
+      var id = (c || d).getAttribute(c ? "data-assess-confirm" : "data-assess-drop");
+      if (c) {
+        var who = by ? by.value.trim() : "";
+        if (!who) { note("Type your name in Confirm as first: confirming records who decided."); if (by) by.focus(); return; }
+        try { window.localStorage.setItem("da-assess-by", who); } catch (x) { /* this visit only */ }
+        c.disabled = true;
+        post("/assess/confirm", { id: id, by: who }).then(function () { location.reload(); }, function (err) { c.disabled = false; note(String(err.message) === "not served" ? "To confirm here, open the site with npm run serve; or run npm run assess -- confirm " + id + ' --by "' + who + '".' : "Could not confirm it: " + err.message); });
+      } else {
+        var undo = /^Undo$/.test((d.textContent || "").trim());
+        if (!window.confirm(undo ? "Undo the change to " + id + "? It goes back as it was before the code was read; the decision is kept." : "Drop " + id + "? What the agent proposed for it is removed; the decision is kept.")) return;
+        d.disabled = true;
+        post("/assess/drop", { id: id }).then(function () { location.reload(); }, function (err) { d.disabled = false; note(String(err.message) === "not served" ? "To drop it here, open the site with npm run serve; or run npm run assess -- drop " + id + " --yes." : "Could not drop it: " + err.message); });
+      }
+    });
+  }
+  function initShare() {
+    doc.addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest("[data-share-copy]");
+      if (!b) return;
+      e.preventDefault();
+      var text = b.getAttribute("data-share-copy");
+      if (navigator.clipboard && window.isSecureContext !== false) navigator.clipboard.writeText(text).then(function () { copyFeedback(b, true); }, function () { copyFeedback(b, false); });
+      else copyFeedback(b, false);
+    });
+    var pg = $("[data-share-page]");
+    if (!pg || !window.fetch || location.protocol === "file:") return;
+    var msg = $("[data-share-msg]", pg);
+    var say = function (t, bad) { if (!msg) return; msg.textContent = t; msg.classList.toggle("is-bad", !!bad); announce(t); };
+    try { var said = window.sessionStorage.getItem(SHARE_SAID); if (said) { window.sessionStorage.setItem(SHARE_SAID, ""); say(said); } } catch (e) { /* nothing to say */ }
+    var send = function (method, url, body) {
+      return fetch(url, { method: method, headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || "The server said " + r.status + "."); return j; }); });
+    };
+    var reloadWith = function (t) { try { window.sessionStorage.setItem(SHARE_SAID, t); } catch (e) { /* said once, here */ } location.reload(); };
+    fetch("/share", { headers: { Accept: "application/json" } }).then(function (r) { return r.ok ? r.json() : null; }, function () { return null; }).then(function (st) {
+      if (!st) return;
+      $$("[data-share-agent]", pg).forEach(function (n) { n.hidden = true; });
+      $$("[data-share-live], [data-share-link]", pg).forEach(function (n) { n.hidden = false; });
+      // The server's own addresses, there only when it serves this page (never links the check could follow).
+      $$("[data-share-href]", pg).forEach(function (n) { n.setAttribute("href", n.getAttribute("data-share-href")); });
+      $$("[data-share-zip], [data-share-open]", pg).forEach(function (n) { n.hidden = !st.ready; });
+      // What the owner tells reviewers (FR-387, FR-394): who to send to, and their ask for the welcome.
+      var shareAsk = function () {
+        var v = function (sel) { var n = $(sel, pg); return n ? n.value.trim() : undefined; };
+        var out = { sendTo: v("[data-share-sendto]"), from: v("[data-share-from]"), ask: v("[data-share-ask]"), due: v("[data-share-due]"), email: v("[data-share-email]") };
+        // Who you ask, and whether this starts a new request (FR-417, FR-418).
+        var ppl = $("[data-share-people]", pg);
+        if (ppl) out.people = ppl.value;
+        var nr = $("[data-share-new-request]", pg);
+        if (nr && nr.checked) out.newRequest = true;
+        // What to review, in the order shown (FR-398, FR-401), and whether the rest may be explored (FR-404).
+        var rows = $$("[data-share-chosen] [data-share-item]", pg);
+        if (rows.length) out.items = rows.filter(function (r) { return $("input[type=checkbox]", r).checked; }).map(function (r) { var l = $("[data-item-look]", r); return { id: r.getAttribute("data-share-item"), look: l ? l.value.trim() : "" }; });
+        var ex = $("[data-share-explore]", pg);
+        if (ex) out.explore = ex.checked;
+        // Who can open it (FR-465, FR-466).
+        var mode = $("[data-share-access]:checked", pg);
+        if (mode) out.access = mode.value;
+        var inv = $("[data-share-invite]", pg);
+        if (inv && mode && mode.value === "invite") out.invite = inv.value;
+        var th = $("[data-share-theme]:checked", pg);
+        if (th) out.theme = th.value;
+        return out;
+      };
+      // Ticked, an item joins the list at its end; unticked, it goes back under Add more (FR-398).
+      pg.addEventListener("change", function (e) {
+        var li = e.target.closest && e.target.matches("[data-share-item] > label input[type=checkbox]") && e.target.closest("[data-share-item]");
+        var chosen = $("[data-share-chosen]", pg), rest = $("[data-share-rest]", pg);
+        if (!li || !chosen) return;
+        if (e.target.checked) chosen.appendChild(li); else if (rest) rest.insertBefore(li, rest.firstChild);
+        e.target.focus();
+      });
+      // Come from a page's Share for review (#add-<id>): now the list moves its tiles, that page joins it.
+      shareFromHash();
+      // Move an item up or down the list (FR-398).
+      pg.addEventListener("click", function (e) {
+        var b = e.target.closest && e.target.closest("[data-item-move]");
+        if (!b) return;
+        var li = b.closest("[data-share-item]"), up = b.getAttribute("data-item-move") === "up";
+        var to = up ? li.previousElementSibling : li.nextElementSibling;
+        if (!to) return;
+        if (up) li.parentNode.insertBefore(li, to); else li.parentNode.insertBefore(to, li);
+        b.focus();
+      });
+      var make = $("[data-share-make]", pg);
+      if (make) make.addEventListener("click", function () {
+        make.disabled = true;
+        say("Getting it ready…");
+        send("POST", "/share", shareAsk()).then(function (j) { reloadWith("Ready: " + j.files + " files. Download share.zip, then put it online."); }, function (err) { make.disabled = false; say(err.message, true); });
+      });
+      var form = $("[data-share-link]", pg);
+      if (form) form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var btn = $("button[type=submit]", form);
+        btn.disabled = true;
+        send("PUT", "/share/link", { url: form.elements.url.value.trim() }).then(function () { reloadWith("Saved. Send the link to your reviewers."); }, function (err) { btn.disabled = false; say(err.message, true); });
+      });
+      // Put it online (FR-384a, FR-385a): only once the owner ticks the host's terms. The keep link is shown here,
+      // once, and kept nowhere: a reload forgets it.
+      var terms = $("[data-share-terms]", pg), online = $("[data-share-online]", pg), result = $("[data-share-online-result]", pg);
+      var onlineMsg = $("[data-share-online-msg]", pg);
+      var sayHere = function (t, bad) { if (!onlineMsg) { say(t, bad); return; } onlineMsg.textContent = t; onlineMsg.classList.toggle("is-bad", !!bad); announce(t); };
+      // Options (FR-540): an icon in the Share row opens the rest under it.
+      var optT = $("[data-share-options-toggle]", pg), optD = $("#share-options", pg);
+      if (optT && optD) optT.addEventListener("click", function () { optD.open = !optD.open; optT.setAttribute("aria-expanded", String(optD.open)); });
+      // Drag a row to move it (FR-540); ↑ ↓ stay for the keyboard, shown on focus.
+      var dragged = null, chosenList = $("[data-share-chosen]", pg);
+      if (chosenList) {
+        chosenList.addEventListener("dragstart", function (e) { var li = e.target.closest && e.target.closest("[data-share-item]"); if (!li || /^(INPUT|BUTTON)$/.test(e.target.tagName)) return; dragged = li; li.classList.add("is-dragging"); try { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", li.getAttribute("data-share-item")); } catch (x) { /* old browsers */ } });
+        chosenList.addEventListener("dragover", function (e) { if (!dragged) return; e.preventDefault(); var over = e.target.closest && e.target.closest("[data-share-item]"); if (!over || over === dragged || over.parentNode !== chosenList) return; var r = over.getBoundingClientRect(); chosenList.insertBefore(dragged, e.clientY > r.top + r.height / 2 ? over.nextSibling : over); });
+        chosenList.addEventListener("dragend", function () { if (dragged) dragged.classList.remove("is-dragging"); dragged = null; });
+      }
+      // Cloudflare on this computer (FR-530, FR-531): who is signed in; Sign in opens Cloudflare's own page and waits.
+      var cf = $("[data-share-cf]", pg);
+      if (cf) {
+        var cfSay = $("[data-share-cf-say] span", cf), cfIn = $("[data-share-cf-signin]", cf), cfOut = $("[data-share-cf-signout]", cf);
+        var cfShow = function (a, words) {
+          var on = !!(a && a.signedIn);
+          cf.toggleAttribute("data-on", on);
+          cfSay.textContent = words || (on ? "Cloudflare · " + (a.email || "signed in") : "Not signed in to Cloudflare");
+          cf.title = on ? "Signed in to Cloudflare as " + (a.email || "your account") + (a.account ? " (" + a.account + ")" : "") : "Only them, keeping the same link and the inbox need your free Cloudflare account";
+          cfIn.hidden = on; cfOut.hidden = !on; cfIn.disabled = false; cfOut.disabled = false;
+        };
+        send("GET", "/share/account").then(function (j) { cfShow(j.account); }, function () { cfShow(null); });
+        cfIn.addEventListener("click", function () {
+          cfIn.disabled = true;
+          cfSay.textContent = "Cloudflare's sign-in is open in your browser: sign in there (a free account), then come back here.";
+          announce(cfSay.textContent);
+          send("POST", "/share/signin", {}).then(function (j) { cfShow(j.account); announce(cfSay.textContent); }, function (err) { cfShow(null, err.message); cf.classList.add("is-bad"); announce(err.message); });
+        });
+        cfOut.addEventListener("click", function () {
+          cfOut.disabled = true;
+          send("POST", "/share/signout", {}).then(function (j) { cfShow(j.account); announce(cfSay.textContent); }, function (err) { cfOut.disabled = false; announce(err.message); });
+        });
+      }
+      // The people asked, as chips (FR-533): typed as a name, an email or "Name, email", Enter or a comma adds one, ×
+      // takes it off. They are the request's people (one a line) and, for Only people I add, who may open it (their
+      // addresses, and any @domain written).
+      var chipBox = $("[data-share-chips]", pg), peopleTa = $("[data-share-people]", pg), inviteTa = $("[data-share-invite]", pg);
+      if (chipBox && peopleTa) {
+        var chipList = $("[data-share-chip-list]", chipBox), chipIn = $("[data-share-chip-in]", chipBox);
+        var replied = []; try { replied = JSON.parse(($("[data-share-replied]", pg) || {}).textContent || "[]").map(function (n) { return String(n).toLowerCase(); }); } catch (e) { replied = []; }
+        var people = peopleTa.value.split("\n").map(function (l) { return l.trim(); }).filter(Boolean);
+        (inviteTa ? inviteTa.value.split(/[\s,;]+/) : []).forEach(function (a) { a = a.trim(); if (a && !people.some(function (p) { return p.toLowerCase().indexOf(a.toLowerCase()) >= 0; })) people.push(a); });
+        var emailOf = function (p) { var m = /([^\s,<>]+@[^\s,<>]+|^@[a-z0-9.-]+$)/i.exec(p); return m ? m[1] : ""; };
+        var nameOf = function (p) { var n = p.replace(/[<(]?[^\s,<>]+@[^\s,<>]+[>)]?/, "").replace(/,\s*$/, "").trim(); return n || emailOf(p); };
+        var sync = function () {
+          peopleTa.value = people.filter(function (p) { return !/^@/.test(p); }).join("\n");
+          if (inviteTa) inviteTa.value = people.map(emailOf).filter(Boolean).join(", ");
+          chipList.textContent = "";
+          people.forEach(function (p, i) {
+            var did = replied.indexOf(nameOf(p).toLowerCase()) >= 0;
+            var c = el("span", { class: "share-chip" + (did ? " is-replied" : ""), title: p + (did ? " · replied" : "") }, nameOf(p));
+            if (did) c.insertBefore(el("span", { class: "share-chip__ok", "aria-label": "replied" }, "✓"), c.firstChild);
+            var x = el("button", { type: "button", class: "share-chip__x", "aria-label": "Take " + nameOf(p) + " off" }, "×");
+            x.addEventListener("click", function () { people.splice(i, 1); sync(); chipIn.focus(); });
+            c.appendChild(x);
+            chipList.appendChild(c);
+          });
+        };
+        var add = function () { var v = chipIn.value.replace(/[;]+$/, "").trim(); if (!v) return; if (!people.some(function (p) { return p.toLowerCase() === v.toLowerCase(); })) people.push(v); chipIn.value = ""; sync(); };
+        chipIn.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || (e.key === "," && /@/.test(chipIn.value))) { e.preventDefault(); add(); }
+          else if (e.key === "Backspace" && !chipIn.value && people.length) { people.pop(); sync(); }
+        });
+        chipIn.addEventListener("blur", add);
+        sync();
+      }
+      // Who can open it (FR-465): the invite list shows only for invite only.
+      $$("[data-share-access]", pg).forEach(function (r) { r.addEventListener("change", function () { var box = $("[data-share-invite-box]", pg); if (box) box.hidden = r.value !== "invite" || !r.checked; }); });
+      var stepsList = function (steps) {
+        var ol = el("ol", { class: "share-access__steps" });
+        steps.forEach(function (st) {
+          var li = el("li", null, st.text);
+          if (st.href) { li.appendChild(document.createTextNode(" ")); li.appendChild(el("a", { href: st.href, target: "_blank", rel: "noopener" }, st.href.indexOf("one.dash") >= 0 ? "Open Zero Trust" : "Open it")); }
+          if (st.copy) { var c = el("span", { class: "share-access__copy" }); c.appendChild(el("code", null, st.copy)); var b = el("button", { class: "btn sm", type: "button", "data-share-copy": st.copy }); b.appendChild(svgIcon("s-copy")); b.appendChild(el("span", { "data-copy-label": "" }, "Copy")); c.appendChild(b); li.appendChild(c); }
+          ol.appendChild(li);
+        });
+        return ol;
+      };
+      // Invite only (FR-469): Check opens the link as a stranger would; once it asks for a sign-in, it is ready to send.
+      $$("[data-share-access-check]", pg).forEach(function (b) {
+        b.addEventListener("click", function () {
+          var msg = $("[data-share-access-msg]", pg) || onlineMsg;
+          b.disabled = true;
+          if (msg) msg.textContent = "Checking the link as a stranger would…";
+          send("POST", "/share/access/check", {}).then(function (j) {
+            b.disabled = false;
+            if (j.access && j.access.protected) { reloadWith("Protected: the link asks for a sign-in. It is ready to send to the people you invited."); return; }
+            var t = "Not protected yet: " + ((j.access && j.access.why) || "it does not ask for a sign-in") + ". Finish the steps, then Check again.";
+            if (msg) { msg.textContent = t; msg.classList.add("is-bad"); }
+            announce(t);
+          }, function (err) { b.disabled = false; if (msg) { msg.textContent = err.message; msg.classList.add("is-bad"); } });
+        });
+      });
+      if (terms && online) {
+        terms.addEventListener("change", function () { online.disabled = !terms.checked; });
+        online.disabled = !terms.checked;
+        online.addEventListener("click", function () {
+          if (!terms.checked) return;
+          online.disabled = true;
+          if (result) result.hidden = true;
+          sayHere("Sharing: getting it ready and putting it online… about a minute.");
+          var body = shareAsk(); body.acceptTerms = true;
+          send("POST", "/share/online", body).then(function (j) {
+            online.disabled = false;
+            if (result) {
+              result.textContent = "";
+              var row = el("p", { class: "share-online__link" });
+              row.appendChild(svgIcon("s-link"));
+              var a = el("a", { href: j.url, target: "_blank", rel: "noopener" }, j.url.replace(/^https:\/\//, ""));
+              row.appendChild(a);
+              var guarded = j.access && j.access.mode === "invite" && !j.access.protected;
+              if (!guarded) {
+                var copy = el("button", { class: "btn sm", type: "button", "data-share-copy": j.url });
+                copy.appendChild(svgIcon("s-copy"));
+                copy.appendChild(el("span", { "data-copy-label": "" }, "Copy link"));
+                row.appendChild(copy);
+              }
+              result.appendChild(row);
+              if (guarded) {
+                result.appendChild(el("p", { class: "share-unguarded" }, "Not protected yet: don't send the link. Turn the sign-in on in Cloudflare:"));
+                if (j.access.steps) result.appendChild(stepsList(j.access.steps));
+                var chk = el("p", { class: "share-acts" });
+                var cb = el("button", { class: "btn dark", type: "button", "data-share-access-check": "" }, "Check");
+                chk.appendChild(cb);
+                result.appendChild(chk);
+                cb.addEventListener("click", function () {
+                  cb.disabled = true; sayHere("Checking the link as a stranger would…");
+                  send("POST", "/share/access/check", {}).then(function (k) {
+                    cb.disabled = false;
+                    if (k.access && k.access.protected) { reloadWith("Protected: the link asks for a sign-in. It is ready to send to the people you invited."); return; }
+                    sayHere("Not protected yet: " + ((k.access && k.access.why) || "it does not ask for a sign-in") + ". Finish the steps, then Check again.", true);
+                  }, function (err) { cb.disabled = false; sayHere(err.message, true); });
+                });
+              }
+              if (j.claimUrl) {
+                result.appendChild(el("p", null, "Keep it: open the keep link " + (j.claimWithin ? "within " + j.claimWithin : "within the hour") + " and sign up free, or Cloudflare deletes the site. The keep link is for you only, and is not saved anywhere."));
+                var keep = el("p", { class: "share-acts" });
+                var k = el("a", { class: "btn dark", href: j.claimUrl, target: "_blank", rel: "noopener noreferrer" }, "Keep it on Cloudflare");
+                keep.appendChild(k);
+                result.appendChild(keep);
+              }
+              if (j.newLink) result.appendChild(el("p", { class: "note" }, "This is a new link. To keep updating the same link, keep the site, then choose Sign in to Cloudflare above."));
+              result.hidden = false;
+            }
+            sayHere(j.access && j.access.mode === "invite" ? (j.access.protected ? "Online, invite only: it asks for a sign-in. Send the link to the people you invited." : "Online, but not protected yet. Don't send the link until Check confirms it.") : "Online. Anyone with the link can open it. Send it to your reviewers.");
+          }, function (err) { online.disabled = !terms.checked; sayHere(err.message, true); });
+        });
+      }
+      // The inbox (FR-390): switched on only with the yes to Cloudflare's terms (step 2's box); checked with the
+      // owner's own Cloudflare sign-in on this computer.
+      var inboxMsg = $("[data-share-inbox-msg]", pg);
+      var sayInbox = function (t, bad) { if (!inboxMsg) { say(t, bad); return; } inboxMsg.textContent = t; inboxMsg.classList.toggle("is-bad", !!bad); announce(t); };
+      var inboxOn = $("[data-share-inbox-on]", pg);
+      if (inboxOn) inboxOn.addEventListener("click", function () {
+        if (!terms || !terms.checked) { sayInbox("Tick Cloudflare's terms in step 2 first: the inbox lives on Cloudflare too.", true); if (terms) terms.focus(); return; }
+        inboxOn.disabled = true;
+        sayInbox("Switching on the inbox and putting it online… this takes about a minute.");
+        var body = shareAsk(); body.acceptTerms = true;
+        send("POST", "/share/inbox", body).then(function () { reloadWith("The inbox is on. Reviewers now send their review straight to you."); }, function (err) { inboxOn.disabled = false; sayInbox(err.message, true); });
+      });
+      var check = $("[data-share-inbox-check]", pg);
+      if (check) check.addEventListener("click", function () {
+        check.disabled = true;
+        sayInbox("Checking the inbox…");
+        send("POST", "/share/inbox/check", {}).then(function (j) {
+          check.disabled = false;
+          var taken = j.taken || [], kept = j.kept || [];
+          var t = taken.length ? "Added " + taken.map(function (x) { return x.reviewer + "'s"; }).join(", ") + (taken.length === 1 ? " review." : " reviews.") : "No new reviews.";
+          if (kept.length) t += " " + kept.length + " could not be added and stay in the inbox: " + kept[0].why;
+          // Who is still waiting, the same as the command line (FR-494).
+          var rq = j.request;
+          if (rq && rq.asked) t += rq.waiting.length ? " Still waiting on " + rq.waiting.join(", ") + " (" + rq.replied + " of " + rq.asked + " replied)." : " Everyone asked has replied (" + rq.asked + ").";
+          sayInbox(t, !!kept.length);
+        }, function (err) { check.disabled = false; sayInbox(err.message, true); });
+      });
+    });
+  }
+
+  function initSeen() {
+    var root = doc.documentElement;
+    var owner = ownerView();
+    if (owner) root.setAttribute("data-owner", "");
+    var status = $("[data-ws-status]");
+    if (owner && status) status.open = true;
+    // What the owner keeps open (FR-370): the full brief; for anyone, a link to a part inside it opens it.
+    if (owner) $$("[data-owner-open]").forEach(function (d) { d.open = true; });
+    var openTo = function () {
+      var id = decodeURIComponent((location.hash || "").slice(1)), t = id && doc.getElementById(id);
+      var d = t && t.closest("details");
+      if (d && !d.open) { d.open = true; t.scrollIntoView(); }
+    };
+    openTo(); window.addEventListener("hashchange", openTo);
+    var here = sitePath() || "index.html";
+    var seen = readStore(SEEN);
+    if (!seen[here]) { seen[here] = Date.now(); writeStore(SEEN, seen); }
+    // Commented here: the number of threads on this page, read from Pipeup once it is ready.
+    var countThreads = function () {
+      var P = window.Pipeup;
+      if (!P || typeof P.comments !== "function") return;
+      Promise.resolve(P.comments()).then(function (v) {
+        var n = ((v && v.threads) || []).length;
+        var r = readStore(REVIEWED);
+        if ((r[here] || 0) !== n) { if (n) r[here] = n; else delete r[here]; writeStore(REVIEWED, r); }
+      }).catch(function () { /* Pipeup not ready */ });
+    };
+    window.setTimeout(countThreads, 1500); window.setInterval(countThreads, 5000);
+    // The sidebar: a quiet dot on what this reader has not opened yet (never for the owner).
+    if (!owner) $$(".side a.nav[href]").forEach(function (a) {
+      var rel = "";
+      try { var u = new URL(a.getAttribute("href"), location.href).href.split(/[?#]/)[0]; rel = SITE_ROOT && u.indexOf(SITE_ROOT) === 0 ? decodeURIComponent(u.slice(SITE_ROOT.length)) : ""; } catch (e) { rel = ""; }
+      if (rel && !seen[rel] && /\.html$/.test(rel)) a.classList.add("is-unseen");
+    });
+    // A step that leaves the site (See it work opens the prototype itself, FR-370) counts as seen when it is followed.
+    $$("[data-ws-stop] [data-ws-go]").forEach(function (a) {
+      a.addEventListener("click", function () {
+        var k = a.closest("[data-ws-stop]").getAttribute("data-ws-stop"), st = readStore(SEEN);
+        if (!st[k]) { st[k] = Date.now(); writeStore(SEEN, st); }
+      });
+    });
+    drawProgress();
+    drawFiles();
+  }
+  // All files (FR-376): where this reader stands with each file, a row each.
+  function drawFiles() {
+    var seen = readStore(SEEN), reviewed = readStore(REVIEWED);
+    $$("[data-files-state]").forEach(function (td) {
+      var p = td.getAttribute("data-files-state"), c = reviewed[p] || 0, parts = [seen[p] ? "Seen" : "New"];
+      if (c) parts.push(c + (c === 1 ? " comment" : " comments"));
+      td.textContent = parts.join(" \u00b7 ");
+    });
+  }
+  function drawProgress() {
+    var box = $("[data-ws-progress]");
+    var mapEl = $("#ws-map");
+    if (!box || !mapEl) return;
+    var map = {};
+    try { map = JSON.parse(mapEl.textContent || "{}"); } catch (e) { map = {}; }
+    var seen = readStore(SEEN), reviewed = readStore(REVIEWED), reqs = readStore(SEEN_REQS);
+    // The share seen is the average across kinds (people, journeys, design, decks, requirements), so one large kind
+    // never drowns the rest.
+    var shares = [];
+    Object.keys(map).forEach(function (k) {
+      var v = map[k];
+      var n = Array.isArray(v) ? v.filter(function (p) { return seen[p]; }).length : Math.min(Object.keys(reqs).length, v || 0);
+      var t = Array.isArray(v) ? v.length : (v || 0);
+      if (t) shares.push(n / t);
+      var li = box.querySelector('[data-ws-count="' + k + '"] [data-ws-seen]');
+      if (li) li.textContent = String(n);
+    });
+    var pct = shares.length ? Math.round((shares.reduce(function (a, b) { return a + b; }, 0) / shares.length) * 100) : 0;
+    var bar = box.querySelector("[data-ws-bar]"), lab = box.querySelector("[data-ws-pct]");
+    if (bar) bar.style.width = pct + "%";
+    if (lab) lab.textContent = pct + "%";
+    var pages = Object.keys(reviewed), threads = pages.reduce(function (n, k) { return n + (reviewed[k] || 0); }, 0);
+    var rv = box.querySelector("[data-ws-reviewed]");
+    // FR-377: said only once there is something to say.
+    if (rv) rv.textContent = threads ? "\u00b7 " + threads + (threads === 1 ? " comment" : " comments") : "";
+    $$("[data-ws-stop]").forEach(function (a) { a.toggleAttribute("data-seen", !!seen[a.getAttribute("data-ws-stop")]); });
+    // Review these (FR-367): where this reader stands with each output.
+    $$("[data-ws-out]").forEach(function (li) {
+      var p = li.getAttribute("data-ws-out"), spec = li.getAttribute("data-ws-kind") === "spec";
+      var c = spec ? Math.max(reviewed[p] || 0, reviewed["spec.html"] || 0) : (reviewed[p] || 0);
+      var total = +(li.getAttribute("data-ws-total") || 0), read = Math.min(Object.keys(reqs).length, total);
+      var opened = !!seen[p] || (spec && !!seen["spec.html"]);
+      var parts = [];
+      if (spec && read) parts.push(read + " of " + total + " read");
+      else parts.push(opened ? "Seen" : "New");
+      if (c) parts.push(c + (c === 1 ? " comment" : " comments"));
+      var st = li.querySelector("[data-ws-state]");
+      if (st) st.textContent = parts.join(" \u00b7 ");
+      li.toggleAttribute("data-seen", opened);
+    });
+    // The groups by type (FR-376): what is new in each, its list's states, and the groups with something new first.
+    var groups = $$("[data-ws-group]");
+    groups.forEach(function (g) {
+      var items = $$("[data-ws-out]", g), fresh = items.filter(function (x) { return !x.hasAttribute("data-seen"); });
+      g.toggleAttribute("data-seen", !fresh.length);
+      var st = g.querySelector("[data-ws-group-state]");
+      if (st) st.textContent = items.length === 1 ? (items[0].querySelector("[data-ws-state]") || {}).textContent || "" : (fresh.length ? fresh.length + " new" : "All seen");
+      $$("[data-ws-more-item]", g).forEach(function (row) {
+        var it = items.filter(function (x) { return x.getAttribute("data-ws-out") === row.getAttribute("data-ws-more-item"); })[0];
+        var to = row.querySelector("[data-ws-more-state]"), from = it && it.querySelector("[data-ws-state]");
+        if (to && from) to.textContent = from.textContent;
+      });
+    });
+    if (groups.length > 1) {
+      var parent = groups[0].parentNode;
+      groups.slice().sort(function (a, b) { return (a.hasAttribute("data-seen") - b.hasAttribute("data-seen")) || (+a.getAttribute("data-ws-order") - +b.getAttribute("data-ws-order")); }).forEach(function (g) { parent.appendChild(g); });
+    }
+    // Review and comment is done once every output is open; the count of steps done (FR-368).
+    var rev = $("[data-ws-review]");
+    if (rev) { var o = $$("[data-ws-out]"); rev.toggleAttribute("data-seen", o.length > 0 && o.every(function (x) { return x.hasAttribute("data-seen"); })); }
+    var done = box.querySelector("[data-ws-done]");
+    if (done) done.textContent = String($$(".ws-step[data-seen]").length);
+    var reset = box.querySelector("[data-ws-reset]");
+    if (reset && !reset.hasAttribute("data-wired")) {
+      reset.setAttribute("data-wired", "");
+      reset.addEventListener("click", function () {
+        if (!window.confirm("Forget what you have seen and reviewed here? Your comments themselves are kept.")) return;
+        [SEEN, REVIEWED, SEEN_REQS].forEach(function (k) { try { window.localStorage.removeItem(k + SITE_ROOT); } catch (e) { /* nothing kept */ } });
+        try { Object.keys(window.localStorage).filter(function (k) { return k.indexOf("da-spec-seen:") === 0; }).forEach(function (k) { window.localStorage.removeItem(k); }); } catch (e) { /* nothing kept */ }
+        var s = {}; s[sitePath() || "index.html"] = Date.now(); writeStore(SEEN, s);
+        drawProgress();
+      });
+    }
   }
 
   /* The Workspace's To do (FR-307): rendered for the owner and hidden; shown first for a reader the site knows: the
@@ -792,8 +1407,9 @@
   function initToDo() {
     var todo = $$("[data-to-do]");
     if (!todo.length) return;
-    var known = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
-    if (!known) {
+    var as = readerAs();
+    var known = ownerView();
+    if (!known && as !== "visitor") {
       try { known = parseInt(window.localStorage.getItem(COMMENT_USES) || "0", 10) > 0 || !!window.localStorage.getItem(REVIEWER_NAME); } catch (e) { known = false; }
     }
     if (!known) return;
@@ -835,6 +1451,486 @@
     });
   }
 
+  /* FR-455: served, the Workspace's questions cell shows the open questions over time (a line) beside how many were
+     answered each week (a second, lighter line), and the change since the last point. Opened from disk, it keeps its dots. */
+  function initQuestionHistory() {
+    var box = $("[data-qhist]");
+    // Only the owner's site, served by npm run serve, answers it; a shared or hosted copy keeps its dots.
+    if (!box || SHARED || !ownerView() || !window.fetch || !/^https?:$/.test(window.location.protocol)) return;
+    fetch("/questions/history", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      var pts = j && j.points;
+      if (!pts || pts.length < 2) return;
+      var open = pts.map(function (p) { return p.open; });
+      var done = pts.map(function (p) { return p.answered; });
+      var hi = Math.max.apply(null, open.concat(done, [1]));
+      var x = function (k) { return Math.round((k / (pts.length - 1)) * 960) / 10 + 2; };
+      var y = function (n) { return Math.round((16 - (n / hi) * 14) * 10) / 10; };
+      var line = function (v) { return v.map(function (n, k) { return x(k) + "," + y(n); }).join(" "); };
+      var delta = open[open.length - 1] - open[open.length - 2];
+      var words = "Open questions over " + pts.length + " points: " + open.join(", ") + "; answered: " + done.join(", ");
+      box.innerHTML = '<span class="wz-pic wz-spark wz-qhist" role="img" aria-label="' + words + '"><svg viewBox="0 0 100 18" preserveAspectRatio="none" aria-hidden="true"><polyline class="done" points="' + line(done) + '"></polyline><polyline points="' + line(open) + '"></polyline><circle cx="' + x(pts.length - 1) + '" cy="' + y(open[open.length - 1]) + '" r="1.8"></circle></svg></span>'
+        + '<span class="wz-delta" data-dir="' + (delta < 0 ? "down" : delta > 0 ? "up" : "flat") + '">' + (delta > 0 ? "+" : delta < 0 ? "\u2212" : "\u00b1") + Math.abs(delta) + " · " + done[done.length - 1] + " answered</span>";
+    }).catch(function () { /* keeps the dots */ });
+  }
+
+  /* FR-461b: served, the foot of the sidebar has one way up, named for where it goes: the workspace's project on the
+     page of every workspace on this computer, or All workspaces when it is in no project. It works however the site
+     was opened (/up starts that page when it is not running). A shared or hosted copy, or a page opened from disk,
+     has none. */
+  function initUpLink() {
+    var foot = $(".side .footnav");
+    if (!foot || SHARED || !ownerView() || foot.querySelector("[data-up-link]") || !window.fetch || !/^https?:$/.test(window.location.protocol)) return;
+    fetch("/group", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j || foot.querySelector("[data-up-link]")) return;
+      var label = j.group || "All workspaces";
+      var a = doc.createElement("a");
+      a.className = "nav up owner-only";
+      a.href = "/up";
+      a.setAttribute("data-up-link", "");
+      a.setAttribute("data-tip", label);
+      a.innerHTML = '<svg class="si" aria-hidden="true"><use href="#s-folder"/></svg><span class="lbl"></span>';
+      a.querySelector(".lbl").textContent = label;
+      foot.appendChild(a);
+    }).catch(function () { /* no way up */ });
+  }
+
+  /* FR-471 to FR-474: on the owner's own served site, a journey's status can be confirmed here. A small Confirm opens a
+     panel that asks the server what the next status still needs: the list of what is missing (FR-473), or a field for
+     the person's own full name, never filled in (FR-472), and Confirm as <status>; Move back to Mock for a Draft or
+     Ready one. A shared or hosted copy, a page opened from disk and a reviewer get nothing (FR-474). */
+  /**
+   * Answers waiting (FR-483, FR-484), at the top of the Open questions page: the answers people gave here, read from
+   * the page's own comments (never an agent's), counted and put into one prompt for the owner's agent. A question
+   * whose answer was written in has left the page, so its answer no longer counts. The owner's own site only.
+   */
+  /* FR-514: the Open questions page read by journey or by who must act; an address #jq-<journey> opens it by journey. */
+  function initQuestionViews() {
+    var box = $(".qviews");
+    if (!box) return;
+    var page = box.parentNode;
+    var set = function (v) { page.setAttribute("data-qview", v); var r = box.querySelector('input[value="' + v + '"]'); if (r) r.checked = true; };
+    box.addEventListener("change", function (e) { if (e.target.name === "qview") set(e.target.value); });
+    var go = function () { var h = location.hash.slice(1); if (/^jq-/.test(h)) { set("journey"); var t = doc.getElementById(h); if (t) t.scrollIntoView({ block: "start" }); } else if (h && doc.getElementById(h) && !box.contains(doc.getElementById(h))) set("who"); };
+    window.addEventListener("hashchange", go);
+    set("who");
+    go();
+  }
+  /* Commenting, first class (FR-515, FR-516): the page bar's Comment, its open-comment count (which opens Pipeup's
+     menu) and Copy for agent (every open comment, in the words Pipeup gives an agent, in one click). They are in the
+     page from the start, so nothing appears late: Copy waits, disabled, for open comments, and a Comment pressed before
+     Pipeup runs takes effect when it does. Pipeup's corner control is off on these pages. Never in a review. */
+  var cmtEarly = false;
+  // A header like the browser's (FR-617): solid while nothing is under it, frosted once the page scrolls under it.
+  // The header carries data-under while content passes beneath; the frosting itself is the stylesheet's.
+  function initHeadUnder() {
+    var head = $(".pagehead");
+    if (!head) return;
+    var on = null;
+    var update = function () {
+      var under = (window.scrollY || doc.documentElement.scrollTop || 0) > 0;
+      if (under === on) return;
+      on = under;
+      if (under) head.setAttribute("data-under", ""); else head.removeAttribute("data-under");
+    };
+    window.addEventListener("scroll", update, { passive: true });
+    update();
+  }
+
+  function initCommentBar() {
+    var bar = $("[data-cmtbar]");
+    if (!bar || doc.documentElement.classList.contains("reviewing")) return;
+    var early = bar.querySelector("[data-cmt-mode]");
+    if (early && !initCommentBar.early) { initCommentBar.early = true; early.addEventListener("click", function () { if (!initCommentBar.ready) { cmtEarly = !cmtEarly; early.setAttribute("aria-pressed", String(cmtEarly)); } }); }
+    // Pipeup loads after this script: wait for the page's load once, then give up quietly if it never came.
+    if (!window.Pipeup) {
+      if (!initCommentBar.waited) { initCommentBar.waited = true; window.addEventListener("load", initCommentBar, { once: true }); }
+      else bar.hidden = true; // Pipeup never came: no control that cannot work
+      return;
+    }
+    // A Pipeup without the page API (an older one, or a stand-in) leaves its own control: never break the page.
+    if (typeof window.Pipeup.mount !== "function" || typeof window.Pipeup.comments !== "function") { bar.hidden = true; doc.documentElement.removeAttribute("data-pipeup-control"); return; }
+    var mode = bar.querySelector("[data-cmt-mode]"), menu = bar.querySelector("[data-cmt-menu]"), copy = bar.querySelector("[data-cmt-copy]"), n = bar.querySelector("[data-cmt-count]"), say = bar.querySelector("[data-cmt-say]");
+    Promise.resolve().then(function () { return window.Pipeup.mount(); }).then(function (pu) {
+      if (!pu || typeof pu.setCommentMode !== "function") { bar.hidden = true; return; }
+      initCommentBar.ready = true;
+      // A question the agent asked as a comment (FR-605): "#;thread=<id>" opens its thread once the page has it (the
+      // agent's replies file arrives after the page).
+      var openHashThread = function () {
+        var th = parseHash().params.thread, tries = 0;
+        if (!th || typeof pu.openThread !== "function") return;
+        (function go() {
+          Promise.resolve(window.Pipeup.comments()).then(function (r) {
+            if (((r && r.threads) || []).some(function (t) { return t.id === th; })) pu.openThread(th);
+            else if (++tries < 20) setTimeout(go, 250);
+          }).catch(function () { /* the comments are not ready: nothing to open */ });
+        })();
+      };
+      openHashThread();
+      window.addEventListener("hashchange", openHashThread);
+      if (cmtEarly) pu.setCommentMode(true);
+      var count = function () {
+        Promise.resolve(window.Pipeup.comments()).then(function (r) {
+          var k = ((r && r.threads) || []).filter(function (t) { return t.state !== "resolved"; }).length;
+          // One control (FR-528): the comment icon carries the open-comment count as a badge.
+          n.textContent = k > 99 ? "99+" : String(k);
+          n.hidden = !k;
+          var words = k ? "Comment · " + (k === 1 ? "1 open comment" : k + " open comments") : "Comment on this page";
+          mode.setAttribute("data-tip", words); if (say) say.textContent = words;
+          if (menu) { menu.hidden = !k; menu.setAttribute("aria-label", k === 1 ? "1 open comment: all comments, copy or hide them" : k + " open comments: all comments, copy or hide them"); }
+          // Copy for agent is there from the start, waiting, disabled, for open comments.
+          copy.disabled = !k;
+          copy.setAttribute("data-tip", k ? "Copy for agent: every open comment" : "No open comments to copy");
+        }, function () { /* the count waits for the next change */ });
+      };
+      var follow = function (st) { mode.setAttribute("aria-pressed", String(!!(st ? st.commentMode : pu.commentMode))); count(); };
+      mode.addEventListener("click", function () { pu.setCommentMode(!pu.commentMode); });
+      if (menu) menu.addEventListener("click", function () { pu.openMenu(); });
+      // Pipeup's own menu (all comments, copy, hide) stays one right-click or long press away on the same control.
+      mode.addEventListener("contextmenu", function (e) { if (pu.openMenu) { e.preventDefault(); pu.openMenu(); } });
+      copy.addEventListener("click", function () {
+        Promise.resolve(window.Pipeup.comments()).then(function (r) {
+          var text = (r && r.markdown) || "";
+          if (!text) return;
+          var open = ((r && r.threads) || []).filter(function (t) { return t && t.state !== "resolved"; }).length;
+          writeClipboard(text).then(function (ok) {
+            setCopyState(copy, ok ? "ok" : "blocked");
+            // Said in a message too, like Copy prompt (FR-223), so it is clear what was copied and what to do with it.
+            var said = ok ? "Copied " + (open === 1 ? "1 open comment" : (open || "every") + " open comments") + ". Paste them into your coding agent: it changes what each asks and answers it on the page." : "Copying is blocked here: open the comments menu and use Copy comments.";
+            toast(said, ok ? 6000 : 7000, "top", true);
+            announce(said);
+            if (!ok) pu.openMenu();
+          });
+        });
+      });
+      if (pu.on) pu.on("change", follow);
+      // Comments beside the page (FR-610 to FR-612): Pipeup's comments sidebar (All comments) slides out every time
+      // comments turn on and away when they turn off; its close button turns comments off too. On a phone it opens only
+      // when asked. Pipeup says the sidebar is out by --pipeup-panel on the page's root, and closes it on Escape.
+      var wasMode = false;
+      try { localStorage.removeItem("da-comments-side"); } catch (e) { /* an earlier build kept a close here */ }
+      var panelOpen = function () { return parseFloat(getComputedStyle(doc.documentElement).getPropertyValue("--pipeup-panel")) > 0; };
+      var phone = function () { return !!(window.matchMedia && window.matchMedia("(max-width: 767px)").matches); };
+      var side = function (st) {
+        var on = !!(st ? st.commentMode : pu.commentMode);
+        if (on && !wasMode && !panelOpen() && !phone() && typeof pu.openAllComments === "function") pu.openAllComments();
+        else if (!on && wasMode && panelOpen()) doc.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        wasMode = on;
+      };
+      // The paper keeps its layout beside the sidebar (FR-612): it keeps the width it had without it and, where the room
+      // left is narrower, scales as a whole, so no line rewraps.
+      var fitPaper = function (open) {
+        $$(".docsheet").forEach(function (p) {
+          if (!open) {
+            p.style.width = ""; p.style.maxWidth = ""; p.style.zoom = "";
+            p.setAttribute("data-paper-w", String(p.getBoundingClientRect().width));
+            return;
+          }
+          var w = parseFloat(p.getAttribute("data-paper-w")) || 0, box = p.parentElement;
+          if (!w || !box) return;
+          var cs = getComputedStyle(box), room = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+          p.style.width = w + "px"; p.style.maxWidth = "none";
+          p.style.zoom = room > 0 && room < w ? String(Math.floor((room / w) * 1000) / 1000) : "";
+        });
+      };
+      // Closing the sidebar turns comments off too (FR-611): the two are one switch.
+      var wasOpen = false;
+      var watchSide = function () {
+        var open = panelOpen();
+        fitPaper(open);
+        if (wasOpen && !open && pu.commentMode) pu.setCommentMode(false);
+        wasOpen = open;
+      };
+      fitPaper(false);
+      if (window.ResizeObserver) new ResizeObserver(watchSide).observe(doc.documentElement);
+      if (pu.on) pu.on("change", side);
+      side();
+      doc.addEventListener("visibilitychange", function () { if (!doc.hidden) count(); });
+      setInterval(count, 4000);
+      follow();
+    }, function () { /* without Pipeup the bar stays hidden */ });
+  }
+  /* Share, in the page's toolbar (FR-523): Copy link copies this page's address, Print or PDF prints it. On the Share
+     page, a link to an item (#add-<id>) ticks it, so the page the owner came from is in the list. */
+  function initShareMenu() {
+    $$("details.sharepop").forEach(function (d) {
+      var link = $("[data-share-link]", d), print = $("[data-share-print]", d);
+      if (link) link.addEventListener("click", function () {
+        writeClipboard(location.href.replace(/#.*$/, "")).then(function (ok) {
+          setCopyState(link, ok ? "ok" : "blocked");
+          announce(ok ? "The link to this page is copied" : "Copying is blocked here: copy the address from the address bar.");
+        });
+      });
+      if (print) print.addEventListener("click", function () { d.open = false; window.print(); });
+    });
+  }
+  /* Called by the Share page once its list moves tiles (initShare). */
+  function shareFromHash() {
+    var li = /^#add-/.test(location.hash) && doc.getElementById(location.hash.slice(1));
+    if (!li || !li.hasAttribute("data-share-item")) return;
+    // While the owner has not chosen (the list is the default), it starts with that item alone; the rest are one
+    // Add away (FR-557).
+    var list = $("[data-share-chosen]");
+    if (list && list.hasAttribute("data-share-default")) $$("[data-share-item]", list).forEach(function (other) {
+      var b = $("label input[type=checkbox]", other);
+      if (other !== li && b && b.checked) { b.checked = false; b.dispatchEvent(new Event("change", { bubbles: true })); }
+    });
+    var box = $("label input[type=checkbox]", li);
+    if (box && !box.checked) { box.checked = true; box.dispatchEvent(new Event("change", { bubbles: true })); }
+  }
+  /* The brief's lens (FR-575 to FR-578): the same parts in the order and headings of Vision, People, Problem or Outcome.
+     The page holds every section; this reorders them, renumbers them and the Contents, and keeps the reader's choice
+     (per product, never the project's). A shared copy opens in the project's lens. */
+  /* A document's contents menu (FR-587): picking an entry jumps there and closes the menu. */
+  function initDocToc() {
+    doc.addEventListener("click", function (e) {
+      var go = e.target.closest && e.target.closest("details.doc-toc a");
+      if (!go) return;
+      var dd = go.closest("details");
+      if (dd) dd.open = false;
+    });
+  }
+
+  /* A question answered in place in the shell's look (FR-652): its mark is the shell's own icon, a green check once it is
+     answered, and the mark, the words and the answers start at the top left however many lines the words take. The add-on draws each question in a
+     shadow root, so its sheet is joined there; without constructable sheets the add-on's own look stays. */
+  function initAskLook() {
+    if (!$("[data-pipeup-ask]") || !("adoptedStyleSheets" in doc) || !window.MutationObserver) return;
+    var mask = function (id) {
+      var sym = doc.getElementById(id);
+      if (!sym) return "";
+      var icon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + sym.getAttribute("viewBox") + '">' + sym.innerHTML.replace(/currentColor/g, "black") + "</svg>";
+      var m = 'url("data:image/svg+xml,' + encodeURIComponent(icon).replace(/'/g, "%27") + '") center/contain no-repeat';
+      return "-webkit-mask:" + m + ";mask:" + m;
+    };
+    var ask = mask("s-question"), done = mask("s-check-circle");
+    if (!ask || !done) return;
+    var sheet = new CSSStyleSheet();
+    // The mark's colour is its row's (--ask-mark: how soon it is needed); an answered question's is a green check.
+    sheet.replaceSync(".box{align-items:flex-start}.q{align-items:flex-start;padding:calc((28px - 1.35em)/2) 0}"
+      + ".q svg{width:22px;height:22px;margin-top:calc((1.35em - 22px)/2);background:var(--ask-mark,var(--ink-2,currentColor));transition:background-color var(--quick) var(--ease);" + ask + "}.q svg>*{display:none}"
+      + ".box:has(.ctl>.mine) .q svg{background:var(--ask-done,currentColor);" + done + ";animation:ask-done var(--settle) var(--ease)}"
+      + "@keyframes ask-done{from{opacity:0;transform:scale(.7)}}");
+    var dress = function () {
+      $$("[data-pipeup-ask] pipeup-place").forEach(function (h) {
+        var r = h.shadowRoot;
+        if (r && r.adoptedStyleSheets.indexOf(sheet) < 0) r.adoptedStyleSheets = r.adoptedStyleSheets.concat([sheet]);
+      });
+    };
+    new MutationObserver(dress).observe(doc.body, { childList: true, subtree: true });
+    dress();
+  }
+
+  /* Reject's comment box (FR-654): under what a build sent back, an ask of its own, shown once the answer drawn above
+     it is Reject, and while it holds words already sent. */
+  function initRejectNote() {
+    if (!window.MutationObserver) return;
+    $$("[data-ask-why]").forEach(function (box) {
+      var ask = doc.querySelector('[data-pipeup-id="' + box.getAttribute("data-ask-why") + '"]');
+      if (!ask) return;
+      var seen = [];
+      var said = function (el) {
+        var h = $("pipeup-place", el), b = h && h.shadowRoot && $(".ctl>.mine b", h.shadowRoot);
+        return b ? b.textContent.trim() : "";
+      };
+      var sync = function () {
+        [ask, box].forEach(function (el) {
+          var h = $("pipeup-place", el), r = h && h.shadowRoot;
+          if (r && seen.indexOf(r) < 0) { seen.push(r); mo.observe(r, { childList: true, subtree: true, characterData: true }); }
+        });
+        var show = said(ask) === "Reject" || !!said(box);
+        if (box.hidden === show) box.hidden = !show;
+      };
+      var mo = new MutationObserver(sync);
+      mo.observe(ask, { childList: true });
+      mo.observe(box, { childList: true });
+      sync();
+    });
+  }
+
+  function initAnswersWaiting() {
+    var box = $("[data-answers-waiting]");
+    if (!box || SHARED || REVIEW || !ownerView()) return;
+    var n = $("[data-answers-n]", box), note = $("[data-answers-note]", box), btn = $("[data-answers-copy]", box), tpl = $("#prompt-answers");
+    var rows = {};
+    $$("li[data-q-file]").forEach(function (li) { rows[li.id] = li; });
+    var qid = function (el) { var m = /q-[0-9a-f]{8}/.exec(String(el || "")); return m ? m[0] : ""; };
+    var last = null;
+    var draw = function (answers) {
+      var key = JSON.stringify(answers);
+      if (key === last) return;
+      last = key;
+      var count = answers.length;
+      n.textContent = count ? count + (count === 1 ? " answer waits" : " answers wait") + " to be written in" : "No answers wait to be written in";
+      note.textContent = count ? "Copy the prompt for your agent: it writes each where it is asked, and the question leaves this list." : "Answer a question below; then hand the answers to your agent from here.";
+      btn.hidden = !count;
+      box.hidden = false;
+      if (!count) { tpl.content.textContent = ""; return; }
+      var lines = ["Write these answers to the design workspace's open questions (the review skill's answer task). People gave them on the Open questions page.", ""];
+      answers.forEach(function (a, i) {
+        lines.push((i + 1) + ". \"" + a.question + "\"", "   Asked in " + a.file + ", line " + a.line + ".");
+        if (a.record) lines.push("   The builder sent it back: leave that file as it is and record the answer in " + a.record + " (Accept or Accept it: accepted; Reject or Build as designed: rejected; Later: deferred; words after Instead are the comment).");
+        a.answers.forEach(function (x) { lines.push("   Answer (" + (x.by || "a reviewer") + "): " + x.text); });
+        lines.push("");
+      });
+      lines.push("For each, write the answer where the question is asked, in that file's own words and format, and add nothing the answer does not say. Where people answered one question differently, or an answer is not plainly one (a further question, a maybe), show me every answer with who gave it and write only the one I pick. Then run npm run build and npm run check, and tell me, question by question, what you wrote where.");
+      tpl.content.textContent = lines.join("\n");
+    };
+    var read = function () {
+      var P = window.Pipeup;
+      if (!P || typeof P.comments !== "function") return;
+      Promise.resolve().then(function () { return P.comments(); }).then(function (v) {
+        var by = {};
+        ((v && v.threads) || []).forEach(function (t) {
+          var id = qid(t.element) || qid(t.id), li = id && rows[id];
+          if (!li) return;
+          var cs = (t.comments || []).filter(function (c) { return c && !c.agent && c.text && String(c.text).trim(); });
+          if (!cs.length) return;
+          var a = by[id] || (by[id] = { id: id, question: li.getAttribute("data-q-text"), file: li.getAttribute("data-q-file"), line: li.getAttribute("data-q-line"), record: li.getAttribute("data-q-record"), answers: [] });
+          var why = /-why$/.test(String(t.element || "")) ? "Instead: " : "";
+          cs.forEach(function (c) { a.answers.push({ by: c.by || "", text: why + String(c.text).trim() }); });
+        });
+        draw(Object.keys(rows).filter(function (k) { return by[k]; }).map(function (k) { return by[k]; }));
+      }).catch(function () { /* Pipeup not ready yet */ });
+    };
+    window.setTimeout(read, 1200); window.setInterval(read, 4000);
+  }
+  /** The compact row (FR-487): its larger view is a popover; Escape or a click outside closes it, focus back on the row. */
+  function initCompactStatus() {
+    var d = $("[data-wzx]");
+    if (!d) return;
+    // A popover: a click outside closes it too.
+    doc.addEventListener("click", function (e) { if (d.open && !d.contains(e.target)) d.open = false; });
+    // In the header (FR-501) the popover hangs under the bar from the page's right edge, wherever the dial sits.
+    if (d.classList.contains("wzx--head")) d.addEventListener("toggle", function () {
+      var body = $(".wzx-body", d);
+      if (!d.open || !body) return;
+      var bar = d.closest(".pagehead") || d;
+      body.style.top = Math.round(bar.getBoundingClientRect().bottom + 6) + "px";
+    });
+    d.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape" || !d.open) return;
+      d.open = false;
+      var s = $("summary", d);
+      if (s) s.focus();
+    });
+  }
+  function initConfirmStatus() {
+    // A journey's page has one; To confirm (FR-499) has one per journey ready to confirm.
+    if (SHARED || REVIEW || !ownerView() || !window.fetch || !/^https?:$/.test(window.location.protocol)) return;
+    $$("[data-confirm-status]").forEach(confirmSlot);
+  }
+  function confirmSlot(slot) {
+    var id = slot.getAttribute("data-confirm-status");
+    var WORD = { mock: "Mock", draft: "Draft", ready: "Ready" };
+    var STATUS_ORDER_UI = ["placeholder", "mock", "draft", "ready"];
+    fetch("/status?journey=" + encodeURIComponent(id), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (st) {
+      if (!st || !(st.options || []).length) return;
+      var det = doc.createElement("details");
+      det.className = "confirm-pop";
+      var sum = doc.createElement("summary");
+      sum.className = "btn sm";
+      // At Ready there is nothing above to confirm: the only moves are back, so it says Change (FR-554).
+      sum.textContent = st.status === "ready" ? "Change" : "Confirm";
+      det.appendChild(sum);
+      var panel = doc.createElement("div");
+      panel.className = "confirm-panel";
+      var form = doc.createElement("form");
+      var say = doc.createElement("p");
+      say.className = "confirm-say";
+      say.setAttribute("role", "status");
+      say.setAttribute("aria-live", "polite");
+      var nameField = function () {
+        var l = doc.createElement("label");
+        l.className = "confirm-name";
+        l.innerHTML = '<span>Your full name</span><input type="text" name="name" autocomplete="off" spellcheck="false" required>';
+        return l;
+      };
+      var send = function (to, btn) {
+        var input = form.querySelector("input[name=name]");
+        var name = input ? input.value.trim() : "";
+        if (name.split(/\s+/).length < 2) { say.textContent = "Type your full name, first and last."; if (input) input.focus(); return; }
+        btn.disabled = true; say.textContent = "Confirming…";
+        fetch("/status", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ journey: id, to: to, name: name }) })
+          .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+          .then(function (x) {
+            if (x.ok) { say.textContent = WORD[to] + ", confirmed by " + name + "."; setTimeout(function () { location.reload(); }, 700); }
+            else { btn.disabled = false; say.textContent = x.j.error || "Nothing changed."; }
+          }, function () { btn.disabled = false; say.textContent = "The server did not answer. Nothing changed."; });
+      };
+      // FR-512: choose the status to set: each one the journey may take from here; one it cannot take yet says what it lacks.
+      var opts = st.options || [];
+      if (!opts.length) return;
+      var pick = doc.createElement("fieldset");
+      pick.className = "confirm-pick";
+      pick.innerHTML = '<legend>Set the status</legend>';
+      var first = null;
+      opts.forEach(function (o) {
+        var l = doc.createElement("label");
+        l.className = "confirm-opt";
+        var r = doc.createElement("input");
+        r.type = "radio"; r.name = "to"; r.value = o.to;
+        var back = STATUS_ORDER_UI.indexOf(o.to) < STATUS_ORDER_UI.indexOf(st.status);
+        if (o.missing.length) { r.disabled = true; l.setAttribute("data-blocked", ""); }
+        else if (!back && (!first || o.to === st.next)) first = r; // a move back is never chosen for the person
+        var w = doc.createElement("span");
+        w.className = "confirm-opt__w";
+        w.textContent = WORD[o.to] + (STATUS_ORDER_UI.indexOf(o.to) < STATUS_ORDER_UI.indexOf(st.status) ? " (back)" : "");
+        l.appendChild(r); l.appendChild(w);
+        if (o.missing.length) {
+          var ul = doc.createElement("ul");
+          ul.className = "confirm-missing";
+          var seen = {}, said = o.missing.map(function (m) { return m.message; }).filter(function (t) { return seen[t] ? false : (seen[t] = true); });
+          said.slice(0, 4).forEach(function (t) {
+            var li = doc.createElement("li"); li.textContent = t;
+            // FR-513: a status held up by an open question names it and links to where it is answered.
+            var jq = doc.querySelector(".jq-all");
+            if (/still asks:|still has open questions/.test(t) && jq) { li.appendChild(doc.createTextNode(" ")); var a = doc.createElement("a"); a.href = jq.getAttribute("href"); a.textContent = "Answer it"; li.appendChild(a); }
+            ul.appendChild(li);
+          });
+          if (said.length > 4) { var more = doc.createElement("li"); more.textContent = "and " + (said.length - 4) + " more (npm run check -- --level " + o.to + " " + id + ")"; ul.appendChild(more); }
+          l.appendChild(ul);
+        }
+        pick.appendChild(l);
+      });
+      if (first) first.checked = true;
+      form.appendChild(pick);
+      form.appendChild(nameField());
+      var row = doc.createElement("div");
+      row.className = "confirm-acts";
+      var go = doc.createElement("button"); go.type = "submit"; go.className = "btn dark sm";
+      var label = function () { var c = form.querySelector("input[name=to]:checked"); go.textContent = c ? "Set to " + WORD[c.value] : "Choose a status"; go.disabled = !c; };
+      label();
+      pick.addEventListener("change", label);
+      row.appendChild(go);
+      form.appendChild(row);
+      form.addEventListener("submit", function (e) { e.preventDefault(); var c = form.querySelector("input[name=to]:checked"); if (c) send(c.value, go); });
+      panel.appendChild(form);
+      panel.appendChild(say);
+      det.appendChild(panel);
+      det.addEventListener("toggle", function () { if (det.open) { var i = det.querySelector("input[name=name]"); if (i) i.focus(); } });
+      doc.addEventListener("keydown", function (e) { if (e.key === "Escape" && det.open) { det.open = false; sum.focus(); } });
+      slot.appendChild(det);
+      slot.hidden = false;
+    }).catch(function () { /* nothing to confirm here */ });
+  }
+
+  /* FR-446: an entry with documents beneath it (the Specification): its chevron shows or hides them, and the reader's
+     choice stays on every page; untouched, they show while the reader is on one of them. */
+  function initNavNests() {
+    $$(".navnest[data-nav-nest]").forEach(function (n) {
+      var id = n.getAttribute("data-nav-nest");
+      var btn = n.querySelector(".navnest__toggle");
+      if (!btn) return;
+      var set = function (open, remember) {
+        n.setAttribute("data-open", open ? "true" : "false");
+        btn.setAttribute("aria-expanded", open ? "true" : "false");
+        if (remember) { try { window.localStorage.setItem(NAV_KEY + "nest:" + id, open ? "open" : "closed"); } catch (e) { /* not kept */ } }
+      };
+      try { var kept = window.localStorage.getItem(NAV_KEY + "nest:" + id); if (kept) set(kept === "open", false); } catch (e) { /* the page's own */ }
+      btn.addEventListener("click", function (e) { e.preventDefault(); set(n.getAttribute("data-open") !== "true", true); });
+    });
+  }
+
   /* Counts this reader's comments (the shortcut, or a press inside Pipeup), so the Workspace knows a reader who
      commented here before (FR-307, initToDo). The sidebar no longer shows a hint (FR-315). */
   /* On a phone the page's path (the breadcrumbs) sits in the bar beside the mark, after a small separator, when it fits
@@ -859,20 +1955,31 @@
       if (!(window.matchMedia && window.matchMedia("(max-width: 760px)").matches)) { home(); return; }
       slot.appendChild(nav);
       root.setAttribute("data-crumbs-bar", "");
-      if (slot.scrollWidth > slot.clientWidth + 1) { home(); return; }
+      var trail = $(".crumbs", nav);
+      if (slot.scrollWidth > slot.clientWidth + 1 || (trail && trail.scrollWidth > trail.clientWidth + 1)) { home(); return; }
       // Judged once the page's other controls have set themselves up (Design settings shows itself where it applies).
-      requestAnimationFrame(function () { head.removeAttribute("data-empty"); if (empty()) head.setAttribute("data-empty", ""); });
+      requestAnimationFrame(function () {
+        head.removeAttribute("data-empty"); head.removeAttribute("data-empty-strip");
+        if (!empty()) return;
+        // Its toolbar sits up in the bar (FR-549): a head with only that left keeps no height but stays, so the toolbar shows.
+        var strip = $(":scope > .actions > :is(.head__acts, .ws-head__acts)", head);
+        var sr = strip && strip.getBoundingClientRect();
+        head.setAttribute(sr && sr.width >= 1 && sr.height >= 1 ? "data-empty-strip" : "data-empty", "");
+      });
     };
     place();
     var queued = false;
-    window.addEventListener("resize", function () { if (queued) return; queued = true; requestAnimationFrame(function () { queued = false; place(); }); });
+    var queuePlace = function () { if (queued) return; queued = true; requestAnimationFrame(function () { queued = false; place(); }); };
+    window.addEventListener("resize", queuePlace);
+    // The toolbar's measured width can settle after the first layout, reducing the phone bar's room.
+    if (window.ResizeObserver) new ResizeObserver(queuePlace).observe(top);
   }
 
   /* The top level from the keyboard (FR-317): Command (on a Mac) or Control (elsewhere) with 1 to 4 goes to the
      Workspace, then to the first page of Specs, Feedback and Pitches; a group the page is already in stays put. The
      entries say their keys (the tooltip, the rail's flyout title, aria-keyshortcuts). An installed app gets every
      combination; in a browser tab the browser may keep them for its tabs. Never while typing, never in a review. */
-  var NAV_KEYS = { 2: "specs", 3: "feedback", 4: "pitches" };
+  var NAV_KEYS = { 2: "design", 3: "docs", 4: "feedback", 5: "pitches" };
   function initNavKeys() {
     var side = $(".side");
     if (!side || doc.documentElement.classList.contains("reviewing")) return;
@@ -902,7 +2009,7 @@
     doc.addEventListener("keydown", function (e) {
       var mod = apple ? (e.metaKey && !e.ctrlKey) : (e.ctrlKey && !e.metaKey);
       if (!mod || e.altKey || e.shiftKey || e.repeat || typingIn(e)) return;
-      var m = /^Digit([1-4])$/.exec(e.code || "");
+      var m = /^Digit([1-5])$/.exec(e.code || "");
       if (!m) return;
       var t = target(Number(m[1]));
       if (!t) return;
@@ -910,6 +2017,24 @@
       if (t === "here" || t.hasAttribute("aria-current")) return;
       window.location.href = t.href;
     });
+  }
+
+  /* FR-376: how to comment is taught where the reader is looking at something, not on the Workspace: on a page with
+     Pipeup, until they have commented once, a hint shows once per page, with the keys as icons (FR-375). */
+  var HINTED = "da-comment-hinted:";
+  function initCommentHint() {
+    if ($("[data-ws-progress]") || $(".first-run")) return;
+    // Inside a shared briefing's frame the briefing says how to comment (FR-408).
+    if (SHARED && window.self !== window.top) return;
+    window.setTimeout(function () {
+      if (!(window.Pipeup || doc.querySelector("pipeup-root"))) return;
+      var used = 0, key = HINTED + (sitePath() || "index.html");
+      try { used = parseInt(window.localStorage.getItem(COMMENT_USES) || "0", 10) || 0; if (used || window.localStorage.getItem(key + SITE_ROOT)) return; window.localStorage.setItem(key + SITE_ROOT, "1"); } catch (e) { return; }
+      var k = function (id) { return '<kbd><svg class="si" aria-hidden="true"><use href="#' + id + '"/></svg></kbd>'; };
+      toast("To comment, press Shift+Alt+C, then click what you want to comment on.", 9000);
+      var box = $(".toast");
+      if (box) box.innerHTML = 'To comment, press <span class="keys" role="img" aria-label="Shift+Alt+C">' + k("s-shift") + k("s-option") + "<kbd>C</kbd></span>, then click what you want to comment on.";
+    }, 1200);
   }
 
   function initCommentUses() {
@@ -932,6 +2057,41 @@
       var path = e.composedPath ? e.composedPath() : [];
       for (var i = 0; i < path.length; i++) if (path[i] && path[i].tagName === "PIPEUP-ROOT") { count(); return; }
     }, true);
+  }
+
+  /* The Journeys page's list (FR-646 to FR-648): a row's pictures wait in a <template data-lazy> until it first opens;
+     the filters show one kind of journey, and all of them when the same filter is chosen again. */
+  function initJourneyList() {
+    var list = $("[data-jlist]");
+    if (!list) return;
+    var fill = function (fold) {
+      var t = fold.open && $("template[data-lazy]", fold);
+      if (!t) return;
+      var body = t.parentElement;
+      body.replaceChild(t.content.cloneNode(true), t);
+      settleClones(body);
+      applySettings({ persist: false, view: false });
+      fitAll();
+    };
+    doc.addEventListener("toggle", function (e) { if (list.contains(e.target) && e.target.matches(".jfold")) fill(e.target); }, true);
+    $$(".jfold", list).forEach(fill); // a row the browser kept open
+    var bar = $("[data-jbar]"), none = $("[data-jnone]"), on = null;
+    if (bar) bar.addEventListener("click", function (e) {
+      var all = e.target.closest("[data-jall]");
+      if (all) { $$(".jitem:not([hidden]) > .jfold", list).forEach(function (f) { f.open = all.getAttribute("data-jall") === "open"; }); return; }
+      var chip = e.target.closest("[data-jfilter]");
+      if (!chip) return;
+      var key = chip.getAttribute("data-jfilter");
+      on = on === key ? null : key;
+      $$("[data-jfilter]", bar).forEach(function (c) { c.setAttribute("aria-pressed", String(c.getAttribute("data-jfilter") === on)); });
+      var part = on ? on.split(":") : null, shown = 0;
+      $$(".jitem", list).forEach(function (row) {
+        var hit = !part || (row.getAttribute("data-" + part[0]) || "").split(" ").indexOf(part[1]) >= 0;
+        if (hit) { shown++; arrive(row); } else leave(row);
+      });
+      if (none) none.hidden = shown > 0;
+      announce(shown + (shown === 1 ? " journey" : " journeys") + " shown");
+    });
   }
 
   function initScreenSemantics(scope) {
@@ -998,15 +2158,35 @@
    * first Copy button when it has one, else the place itself, which takes focus only if it is focusable (a tabindex).
    * The viewer, a specimen and the data tabs read their hash themselves; an open prompt view keeps focus.
    */
+  /**
+   * Bring an open question into view and mark it for a moment (FR-477): its closed sections open, the page scrolls it
+   * to the middle (at once under reduced motion) and the mark fades over the motion tokens.
+   */
+  function landOnQuestion(id) {
+    var q = doc.getElementById(id);
+    if (!q) return;
+    var d = q.closest("details");
+    while (d) { d.open = true; d = d.parentElement && d.parentElement.closest("details"); }
+    var go = function () {
+      var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      try { q.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" }); } catch (e) { q.scrollIntoView(); }
+      q.classList.remove("q-here"); void q.offsetWidth; q.classList.add("q-here");
+      setTimeout(function () { q.classList.remove("q-here"); }, 2400);
+    };
+    requestAnimationFrame(function () { requestAnimationFrame(go); });
+  }
+
   function focusHash(h) {
+    if (/^q-[0-9a-f]{8}$/.test(h.id || "") && doc.getElementById(h.id)) landOnQuestion(h.id);
     if (view.kind !== "doc" || !h.id || h.params.prompt) return;
     var el = doc.getElementById(h.id);
     if (!el) return;
     // Focus already somewhere else on the page (a person who tabbed on while it loaded) is never taken.
     var a = doc.activeElement;
     if (a && a !== doc.body && a !== doc.documentElement && !el.contains(a)) return;
-    var target = $("[data-copy]", el) || el;
-    try { target.focus(); } catch (e) { /* not focusable */ }
+    var system = el.closest(".system-doc");
+    var target = system ? el : $("[data-copy]", el) || el;
+    try { if (system) target.focus({ preventScroll: true }); else target.focus(); } catch (e) { /* not focusable */ }
   }
   /**
    * At load the browser's own jump to the hash runs after this script and focuses the place, or, where it cannot take
@@ -1061,6 +2241,10 @@
     // .seg[data-states] is the toolbar control; .step[data-states] (on every step) lists the step's states.
     var stateRadios = $$(".seg[data-states] input[type=radio]", root);
     var statesBox = $(".seg[data-states]", root);
+    // FR-532: the states and the views are each one small menu; its button names what is shown.
+    var statesPop = statesBox && statesBox.closest("details") || statesBox;
+    var statesLabel = $("[data-states-label]", root), viewsLabel = $("[data-views-label]", root);
+    var closePop = function (el) { var d = el && el.closest && el.closest("details.pop"); if (d && d.open) d.open = false; };
     var frameRadios = $$("[data-frames] input[type=radio]", root);
     var framesBox = $("[data-frames]", root);
     var prev = $("[data-prev]", root), next = $("[data-next]", root), pos = $("[data-position]", root);
@@ -1080,7 +2264,7 @@
     if (!hasSteps) {
       var stepper = prev && prev.closest(".stepper");
       if (stepper) stepper.hidden = true;
-      if (statesBox) statesBox.hidden = true;
+      if (statesPop) statesPop.hidden = true;
     }
 
     function stepEl(id) { return stepEls[ids.indexOf(id)]; }
@@ -1165,9 +2349,10 @@
         var on = t.getAttribute("data-view") === mode;
         t.setAttribute("aria-selected", String(on));
         t.tabIndex = on ? 0 : -1;
+        if (on && viewsLabel) { viewsLabel.textContent = t.textContent.trim(); var vs = viewsLabel.closest("summary"); if (vs) vs.setAttribute("aria-label", "Journey view: " + t.textContent.trim()); }
       });
-      // The screen is fitted the moment its tab shows, so it never paints at its natural size first.
-      if (mode === "screens") fitAll();
+      // The screen, or the flow, is fitted the moment its view shows, so it never paints at its natural size first.
+      if (mode === "screens" || mode === "flow") fitAll();
     }
 
     function showBoard(m) {
@@ -1213,7 +2398,8 @@
         r.disabled = !ok;
         r.checked = r.value === state;
       });
-      if (statesBox) statesBox.hidden = states.length < 2;
+      if (statesPop) statesPop.hidden = states.length < 2;
+      if (statesLabel) statesLabel.textContent = capital(state);
       frameRadios.forEach(function (r) {
         r.checked = r.value === shownFrame;
         r.disabled = kinds.indexOf(r.value) < 0;
@@ -1245,13 +2431,13 @@
     });
     if (prev) prev.addEventListener("click", function () { go(-1); });
     if (next) next.addEventListener("click", function () { go(1); });
-    stateRadios.forEach(function (r) { r.addEventListener("change", function () { if (r.checked) show(cur, r.value); }); });
+    stateRadios.forEach(function (r) { r.addEventListener("change", function () { if (r.checked) { show(cur, r.value); closePop(r); } }); });
     tabs.forEach(function (t, k) {
-      t.addEventListener("click", function (e) { e.preventDefault(); showBoard(t.getAttribute("data-view")); });
+      t.addEventListener("click", function (e) { e.preventDefault(); showBoard(t.getAttribute("data-view")); closePop(t); });
       // The tab pattern: ← → move along the tabs (wrapping), Home and End to the ends; the focused tab opens.
       t.addEventListener("keydown", function (e) {
         if (e.altKey || e.ctrlKey || e.metaKey) return;
-        var to = e.key === "ArrowRight" ? (k + 1) % tabs.length : e.key === "ArrowLeft" ? (k - 1 + tabs.length) % tabs.length : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : -1;
+        var to = e.key === "ArrowRight" || e.key === "ArrowDown" ? (k + 1) % tabs.length : e.key === "ArrowLeft" || e.key === "ArrowUp" ? (k - 1 + tabs.length) % tabs.length : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : -1;
         if (to < 0) return;
         e.preventDefault();
         tabs[to].focus();
@@ -1331,15 +2517,24 @@
       if (typeof v.as === "string") asId = v.as;
       show(typeof v.step === "string" ? v.step : cur, v.state, v.frame);
     };
+    // A link to an open question (#q-…) opens the step that asks it, then brings the question into view (FR-477).
+    function questionStep(id) {
+      var q = /^q-[0-9a-f]{8}$/.test(id || "") ? doc.getElementById(id) : null;
+      var g = q && q.closest("[data-step]");
+      return g ? g.getAttribute("data-step") : null;
+    }
     view.fromHash = function (h) {
       asId = typeof h.params.as === "string" ? h.params.as : null;
+      var qs = questionStep(h.id);
+      if (qs && hasSteps) { if (mode !== "screens") showBoard("screens"); show(qs); landOnQuestion(h.id); return; }
       if (h.id && levels.indexOf(h.id) >= 0 && (h.id !== "screens" || !hasSteps)) showBoard(h.id);
       else if (!h.id && mode !== "screens") showBoard(mode);
       else if (!hasSteps) showBoard(h.id ? "screens" : boardLevels[0] || "screens");
       else show(h.id === "screens" ? cur : h.id || cur, h.params.state, h.params.frame);
     };
 
-    var startStep = ids.indexOf(hash.id) >= 0 ? hash.id : ids[0];
+    var askedIn = questionStep(hash.id);
+    var startStep = ids.indexOf(hash.id) >= 0 ? hash.id : askedIn && ids.indexOf(askedIn) >= 0 ? askedIn : ids[0];
     cur = startStep;
     // A journey with screens opens on them (FR-308); one without opens on its first tab (the storyboard); a link that
     // names a step or a tab wins.
@@ -1352,6 +2547,7 @@
     if (!startFrame && multiFrame && allFrames.indexOf("phone") >= 0 && window.matchMedia && window.matchMedia("(max-width: 600px)").matches) startFrame = "phone";
     show(startStep, hash.params.state, startFrame);
     if (startBoard) showBoard(startBoard);
+    if (/^q-[0-9a-f]{8}$/.test(hash.id || "")) landOnQuestion(hash.id);
     // A link to #storyboard, #flow or #screens names a tab panel; the browser's jump to it would hide the tabs.
     if (hash.id && levels.indexOf(hash.id) >= 0) {
       var unjump = function () { if (window.scrollY) window.scrollTo(0, 0); if (root.scrollTop) root.scrollTop = 0; };
@@ -1418,7 +2614,7 @@
   var toggledOn = [];
 
   function applyToggles() {
-    $$(".ds-root [data-toggle]").forEach(function (n) { n.hidden = toggledOn.indexOf(n.getAttribute("data-toggle")) < 0; });
+    $$(".ds-root [data-toggle]").forEach(function (n) { n.toggleAttribute("hidden", toggledOn.indexOf(n.getAttribute("data-toggle")) < 0); });
     $$("[data-toggles] input[type=checkbox]").forEach(function (b) { b.checked = toggledOn.indexOf(b.value) >= 0; });
   }
 
@@ -1542,8 +2738,8 @@
     var node = copyLabelNode(btn);
     if (node && btn.getAttribute("data-copy-text") === null) btn.setAttribute("data-copy-text", node.textContent);
     var original = btn.getAttribute("data-copy-text");
-    var text = ok ? "Copied" : (isMac ? "Press ⌘C" : "Press Ctrl+C");
-    if (node) node.textContent = text;
+    var text = ok ? "Copied" : PRESS;
+    if (node) { if (ok) node.textContent = text; else node.innerHTML = PRESS_HTML; }
     if (ok) btn.setAttribute("data-copied", ""); else btn.removeAttribute("data-copied");
     announce(ok ? "Copied to the clipboard" : "Text selected. " + text + " to copy it.");
     clearTimeout(btn._daTimer);
@@ -1599,7 +2795,9 @@
 
   var VIEW_KEY = "da-prompt-view";
   var COPY_MS = 1600;
-  var PRESS = isMac ? "Press ⌘C" : "Press Ctrl+C";
+  // The copy fallback in words (spoken, toasts) and drawn (a label): the Command key as its icon, never a glyph.
+  var PRESS = isMac ? "Press Command+C" : "Press Ctrl+C";
+  var PRESS_HTML = isMac ? 'Press <span class="keys" role="img" aria-label="Command+C"><kbd><svg class="si" aria-hidden="true"><use href="#s-command"/></svg></kbd><kbd>C</kbd></span>' : "Press Ctrl+C";
   var pv = null; // the view: { dialog, back, title, meta, body, copy, modes, pid, opener, mode }
 
   function promptRaw(pid) {
@@ -1641,7 +2839,7 @@
   }
 
   function fillPressLabels(scope) {
-    $$('.lab > [data-l="blocked"]', scope).forEach(function (n) { n.textContent = PRESS; });
+    $$('.lab > [data-l="blocked"]', scope).forEach(function (n) { n.innerHTML = PRESS_HTML; });
   }
 
   /** Copy prompt, on a card or in the view: focus stays on the button; a blocked clipboard opens Raw with the text selected. */
@@ -1679,6 +2877,7 @@
   }
 
   function openMenu(trigger, focusFirst) {
+    hideTip();
     closeMenus(false);
     var m = menuOf(trigger);
     if (!m) return;
@@ -1692,7 +2891,7 @@
     var lab = $("[data-act-label]", item);
     if (!lab) return;
     if (lab.getAttribute("data-label") === null) lab.setAttribute("data-label", lab.textContent);
-    lab.textContent = text;
+    if (text === PRESS) lab.innerHTML = PRESS_HTML; else lab.textContent = text;
     if (state) item.setAttribute("data-copy-state", state);
     clearTimeout(item._daTimer);
     item._daTimer = setTimeout(function () { lab.textContent = lab.getAttribute("data-label"); item.removeAttribute("data-copy-state"); }, state === "blocked" ? 4000 : COPY_MS);
@@ -1713,9 +2912,9 @@
     var pid = card.getAttribute("data-prompt");
     var trigger = $("[data-prompt-menu]", card);
     var act = item.getAttribute("data-prompt-act");
-    if (act === "view") {
+    if (act === "view" || act === "local") {
       closeMenus(false);
-      openView(pid, { opener: trigger });
+      openView(item.getAttribute("data-prompt-target") || pid, { opener: trigger });
       return;
     }
     if (act === "save") {
@@ -1819,12 +3018,12 @@
       seg.appendChild(b);
     });
     var copy = el("button", { class: "btn", type: "button", "data-pview-copy": "" });
-    copy.appendChild(svgIcon("s-copy", "i-copy"));
+    copy.appendChild(svgIcon("s-prompt", "i-copy"));
     copy.appendChild(svgIcon("s-check", "i-check"));
     var lab = el("span", { class: "lab" });
     lab.appendChild(el("span", { "data-l": "idle" }, "Copy prompt"));
     lab.appendChild(el("span", { "data-l": "ok", "aria-hidden": "true" }, "Copied"));
-    lab.appendChild(el("span", { "data-l": "blocked", "aria-hidden": "true" }, PRESS));
+    var blocked = el("span", { "data-l": "blocked", "aria-hidden": "true" }); blocked.innerHTML = PRESS_HTML; lab.appendChild(blocked);
     copy.appendChild(lab);
     var close = el("button", { class: "btn icon", type: "button", "aria-label": "Close", "data-pview-close": "" });
     close.appendChild(svgIcon("s-x"));
@@ -2099,7 +3298,7 @@
    * (Pipeup.comments(), never an agent's) are saved into the round's bundle in localStorage ("da-round:<rnd>"), with
    * the items opened; Pipeup keeps each page's comments apart, so this is how a review gathers across pages. The
    * finish page ([data-round-send]) draws the send from its own answers and the bundle: what goes, under which name,
-   * which items were not opened or not answered and which asks here are not answered; Copy my review and Save as a
+   * which items were not opened or not answered and which asks here are not answered; Copy review and Save review file, as a
    * file instead. Nothing is sent anywhere; storage blocked only loses the bundle, and the panel says so. The owner's
    * round page copies the reviewer link ([data-copy-link]).
    */
@@ -2548,7 +3747,7 @@
 
   /**
    * The finish page as slides, in the items' format (FR-281): one slide per question, Overall, then Send it. The foot
-   * says Step n of N and holds the way on: Next, then on the last slide Copy my review and Save as a file. A link to
+   * says Step n of N and holds the way on: Next, then on the last slide Copy review and Save review file (as Send review, FR-387). A link to
    * something on another slide (a question not answered yet) goes to that slide.
    */
   function initReviewSlides() {
@@ -2740,10 +3939,10 @@
     var acts = el("div", { class: "sendacts" });
     var copyBtn = el("button", { class: "btn", type: "button", "data-send-copy": "" });
     copyBtn.appendChild(svgIcon("s-copy"));
-    copyBtn.appendChild(el("span", null, "Copy my review"));
+    copyBtn.appendChild(el("span", null, "Copy review"));
     var saveBtn = el("button", { class: "btn dark", type: "button", "data-send-save": "" });
     saveBtn.appendChild(svgIcon("s-save"));
-    saveBtn.appendChild(el("span", null, "Export review"));
+    saveBtn.appendChild(el("span", null, "Save review file"));
     acts.appendChild(saveBtn);
     acts.appendChild(copyBtn);
     var status = el("p", { class: "note sendstatus", role: "status" });
@@ -2858,7 +4057,7 @@
       doc.body.appendChild(a);
       a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-      status.textContent = "Exported " + a.download + ". Nothing was sent. " + sentTo() + " Attach the file to your message.";
+      status.textContent = "Saved " + a.download + ". Nothing was sent. " + sentTo() + " Attach the file to your message.";
       status.setAttribute("data-done", "");
     });
     function connectSubmission() {
@@ -2967,6 +4166,20 @@
   initReviewFallback();
   initCommentUses();
   initNavGroups();
+  initNavNests();
+  initUpLink();
+  initConfirmStatus();
+  initJourneyList();
+  initCommentBar();
+  initHeadUnder();
+  initShareMenu();
+  initDocToc();
+  initQuestionViews();
+  initAskLook();
+  initRejectNote();
+  initAnswersWaiting();
+  initCompactStatus();
+  initQuestionHistory();
   initNavKeys();
   initCrumbsBar();
   initToDo();
@@ -2981,12 +4194,19 @@
   initReviewClose();
   initReviewResume();
   initReviewColour();
+  initCommentHint();
+  initSeen();
+  initShared();
+  initShare();
+  initRequests();
+  initAssess();
+  initReviewDrop();
   initPromptMenus();
   initPopovers();
   initMotionDemos();
   initIconSearch();
 
-  if (SETTINGS.length && islands().length) $$("[data-settings-pop]").forEach(function (p) { p.hidden = false; });
+  if (SETTINGS.length && (islands().length || $("[data-jlist] template[data-lazy]"))) $$("[data-settings-pop]").forEach(function (p) { p.hidden = false; });
   view.ready = true;
   applySettings({ persist: false });
   fitAll();
@@ -3021,6 +4241,8 @@
   window.daRuntime = {
     version: 1,
     settings: function () { return effective(); },
+    // Refresh dynamically inserted design islands without changing the page view or stored settings.
+    refreshDesign: function () { if (SETTINGS.length && islands().length) $$("[data-settings-pop]").forEach(function (p) { p.hidden = false; }); applySettings({ view: false }); },
     view: function () { return view.state ? view.state() : null; },
     fit: fitAll,
     report: report,

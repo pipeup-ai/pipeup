@@ -51,3 +51,5 @@ Certification is per asset, explicit and immutable. Start counting only after th
 
 - 2026-11-14: Capture the running document, slide deck and touch interface directly. Link to each source so visitors can repeat the interaction. Historical assets remain resolvable for existing receipts.
 - 2026-11-14: Export review downloads one Markdown file for the current browser session's noted assets. Keep the export ID stable across edits and retain notes after a receipt so they can still be exported. Do not treat the file as a signed account, human certification, or server receipt.
+
+- 2026-12-12: Regenerated the complete sanitized design workspace with Designup’s publicReviewFiles builder and the verified Pipeup 1.2.0 vendor runtime. The full workspace, including nested prototype pages, loads offline with its agents add-on. Preserved the visual review entry and immutable image assets. Browser checks passed at 1440 and 390 px with network requests blocked.

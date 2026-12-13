@@ -121,6 +121,98 @@
 })();
 })();
 
+/* ---- design-system/components/composite/cmp-comment-card/component.js ---- */
+;(function () {
+/* Comment card (cmp-comment-card): stack the margins beside a page so nearby threads never cover each other.
+ *
+ * A classic script with no dependencies. Every .ds-comment-card__margin takes no room in the page (component.css),
+ * so its cards float level with its block. Walking the margins of one page in reading order, a margin whose cards
+ * would start before the cards above it end (plus the margin's own gap) is moved down by a transform, which eases
+ * over --ds-motion-settle; a margin with room goes back to its place. Nothing in the page moves.
+ * - It runs when the page loads, when cards arrive, change or leave (a mutation), when a card changes size, and when
+ *   the window changes size; it is cheap and runs once per frame at most.
+ * - Cards that reach past the end of the page get room under its last block (padding at the end of the margins'
+ *   parent), and that room never shrinks while the page is open: a card leaving never shortens the page under the
+ *   reader, so the page never jumps back.
+ * - Without this script the cards still float level with their blocks; only the stacking is lost.
+ */
+(function () {
+  "use strict";
+
+  var doc = document;
+  var queued = false;
+  var sizes = typeof ResizeObserver === "function" ? new ResizeObserver(queue) : null;
+  var watched = typeof WeakSet === "function" ? new WeakSet() : null;
+
+  function shown(el) { return !el.hidden && el.offsetParent !== null; }
+
+  function extent(margin) {
+    // the bottom of the margin's last shown card, from the margin's own top (transform-free)
+    var end = 0;
+    for (var i = 0; i < margin.children.length; i++) {
+      var c = margin.children[i];
+      if (!shown(c)) continue;
+      if (sizes && watched && !watched.has(c)) { watched.add(c); sizes.observe(c); }
+      end = Math.max(end, c.offsetTop + c.offsetHeight);
+    }
+    return end;
+  }
+
+  function layout() {
+    queued = false;
+    var groups = [];
+    doc.querySelectorAll(".ds-comment-card__margin").forEach(function (m) {
+      var p = m.parentElement;
+      if (groups.indexOf(p) < 0) groups.push(p);
+    });
+    groups.forEach(function (parent) {
+      var below = -Infinity, reach = 0;
+      for (var i = 0; i < parent.children.length; i++) {
+        var m = parent.children[i];
+        if (!m.classList.contains("ds-comment-card__margin")) continue;
+        if (!shown(m) || getComputedStyle(m).position === "fixed") { if (m.style.transform) m.style.transform = ""; continue; } // a margin shown as a sheet over the window is not stacked
+        var h = extent(m);
+        var shift = 0;
+        if (h > 0) {
+          var gap = parseFloat(getComputedStyle(m).rowGap) || 0;
+          shift = Math.max(0, Math.ceil(below + gap - m.offsetTop));
+          below = m.offsetTop + shift + h;
+          reach = Math.max(reach, m.offsetTop - parent.offsetTop + shift + h);
+        }
+        var want = shift ? "translateY(" + shift + "px)" : "";
+        if (m.style.transform !== want) m.style.transform = want;
+      }
+      var room = parseFloat(parent.style.paddingBlockEnd) || 0;
+      var need = Math.ceil(reach - (parent.offsetHeight - room));
+      if (need > room) parent.style.paddingBlockEnd = need + "px";
+    });
+  }
+
+  function queue() {
+    if (queued) return;
+    queued = true;
+    (window.requestAnimationFrame || setTimeout)(layout);
+  }
+
+  function start() {
+    queue();
+    if (typeof MutationObserver === "function") {
+      new MutationObserver(function (list) {
+        for (var i = 0; i < list.length; i++) {
+          var t = list[i].target;
+          if (t.nodeType === 1 && (t.closest(".ds-comment-card__margin") || t.querySelector && t.querySelector(".ds-comment-card__margin"))) { queue(); return; }
+        }
+      }).observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class"] });
+    }
+    window.addEventListener("resize", queue);
+    doc.addEventListener("transitionend", function (e) { if (e.target.closest && e.target.closest(".ds-comment-card__margin")) queue(); });
+  }
+
+  if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", start);
+  else start();
+})();
+})();
+
 /* ---- design-system/components/basic/cmp-dialog/component.js ---- */
 ;(function () {
 /* Dialog (cmp-dialog): open and close a native modal <dialog>.
@@ -134,6 +226,7 @@
  * - Closing eases with the motion tokens: the dialog carries data-ds-leaving (component.css fades it and the dimmed
  *   page out) for --ds-motion-settle, then closes, and focus returns to the opener. With the still preset or reduced
  *   motion the duration is 0 and it closes at once.
+ * - A drop dialog (ds-dialog--drop), shown in place with show(), closes the same way: it fades out, then closes.
  * - The body is focusable when it overflows, so it scrolls from the keyboard.
  * - Without this script nothing opens: the page must offer the content another way.
  */
@@ -184,7 +277,7 @@
   function close(dialog) {
     if (!dialog || !dialog.open) return;
     if (dialog.hasAttribute("data-ds-leaving")) { finish(dialog); return; }
-    var ms = dialog.matches(":modal") ? settle(dialog) : 0;
+    var ms = dialog.matches(":modal, .ds-dialog--drop") ? settle(dialog) : 0;
     if (!ms) { finish(dialog); return; }
     dialog.setAttribute("data-ds-leaving", "");
     dialog._dsLeave = setTimeout(function () { finish(dialog); }, ms);

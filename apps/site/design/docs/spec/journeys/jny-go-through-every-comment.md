@@ -17,13 +17,16 @@ Wording (text the mock does not show as it is; `{…}` is what the data fills in
 - "No comments yet": there is no thread at all.
 
 - **FR-010** All comments lists every thread in page order with the words it is about, filters it to mentions and to resolved threads, opens each thread in place and reveals where it is on the page, and the page moves over so the panel covers nothing.
+- Also: FR-036, FR-037 (cross-cutting, in the overview)
 
-<details><summary>Acceptance criteria (4)</summary>
+<details><summary>Acceptance criteria (5)</summary>
 
-- **AC-all-comments-1** (FR-010): Given three threads, when Maya opens All comments, then a panel on the right lists the three in page order, each with the words it is about, and the page's content is narrower but all still visible. _(proven in the prototype, 2026-11-26)_
-- **AC-all-comments-2** (FR-010): Given the panel open, when she chooses the second card, then it opens out in place with its reply box and the page scrolls to its paragraph. _(proven in the prototype, 2026-11-26)_
-- **AC-all-comments-3** (FR-010): Given the panel open, when she turns on For you, then the list reads "No comments mention you", and turning it off brings the three back. _(proven in the prototype, 2026-11-26)_
-- **AC-all-comments-4** (FR-010): Given the panel open, when she presses Esc, then the panel closes and focus is on the comment control. _(proven in the prototype, 2026-11-26)_
+- **AC-all-comments-1** (FR-010): Given three threads, when Maya opens All comments, then a panel on the right lists the three in page order, each with the words it is about, and the page's content is narrower but all still visible. _(proven in the prototype, 2026-11-28)_
+- **AC-all-comments-2** (FR-010): Given the panel open, when she chooses the second card, then it opens out in place with its reply box and the page scrolls to its paragraph. _(proven in the prototype, 2026-11-28)_
+- **AC-all-comments-3** (FR-010): Given the panel open, when she turns on For you, then the list reads "No comments mention you", and turning it off brings the three back. _(proven in the prototype, 2026-11-28)_
+- **AC-all-comments-4** (FR-010): Given the panel open, when she presses Esc, then the panel closes and focus is on the comment control. _(proven in the prototype, 2026-11-28)_
+- **AC-all-comments-5** (FR-036): Given threads, when she opens All comments, then every block slides left by the same amount, no line is under the panel, and closing restores every block. _(proven in the prototype, 2026-11-28)_
+  - Set up: three threads with the list closed, as on Reopen the page, on a 1024 × 768 screen
 
 </details>
 
@@ -35,12 +38,13 @@ Wording (text the mock does not show as it is; `{…}` is what the data fills in
 - "No resolved comments": Resolved is on and none is resolved.
 
 - **FR-015** With Resolved on, All comments lists resolved threads among the open ones, muted and marked resolved, each with Reopen.
+- Also: FR-036, FR-037 (cross-cutting, in the overview)
 
 <details><summary>Acceptance criteria (2)</summary>
 
-- **AC-show-resolved-1** (FR-015): Given one resolved thread and the panel open, when Maya turns on Resolved, then the list shows four threads in page order with the resolved one marked "· resolved" and offering Reopen. _(proven in the prototype, 2026-11-26)_
+- **AC-show-resolved-1** (FR-015): Given one resolved thread and the panel open, when Maya turns on Resolved, then the list shows four threads in page order with the resolved one marked "· resolved" and offering Reopen. _(proven in the prototype, 2026-11-28)_
   - Set up: the all-comments screen, then Resolve on the pin thread.
-- **AC-show-resolved-2** (FR-015): Given Resolved on, when she turns it off, then the resolved thread leaves the list and the open three remain. _(proven in the prototype, 2026-11-26)_
+- **AC-show-resolved-2** (FR-015): Given Resolved on, when she turns it off, then the resolved thread leaves the list and the open three remain. _(proven in the prototype, 2026-11-28)_
 
 </details>
 

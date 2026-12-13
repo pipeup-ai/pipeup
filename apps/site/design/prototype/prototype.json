@@ -45,8 +45,8 @@
     "Safari (safari.html): Your comments on this page, More, the thread opening to read and the page's own Pipeup on a built-in page are the other journeys' screens; the prototype names them as gaps rather than drawing them twice.",
     "Safari (safari.html): Add your name sets a sample name (the in-place field is Say who you are's screen)."
   ],
-  "source": "8de84127",
-  "built": "2026-11-26",
+  "source": "2e988a65",
+  "built": "2026-11-28",
   "layer": {
     "css": [
       "assets/page.css"
