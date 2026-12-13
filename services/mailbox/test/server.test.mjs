@@ -253,9 +253,16 @@ describe("concurrency", () => {
         const r = await t.j("GET", `${c.url}/ops?since=${since}`);
         seen.push(...ids(r));
       })();
-      const results = await Promise.all(
-        batches.map((b) => t.j("POST", `${c.url}/ops`, b, TXT).then((r) => r.status)),
-      );
+      // Keep real parallel writes without exceeding a host's TCP listen queue (128 on macOS).
+      // Every batch still competes with the reader, and all 200 must be returned exactly once.
+      const results = [];
+      for (let at = 0; at < batches.length; at += 64) {
+        results.push(
+          ...(await Promise.all(
+            batches.slice(at, at + 64).map((b) => t.j("POST", `${c.url}/ops`, b, TXT).then((r) => r.status)),
+          )),
+        );
+      }
       done = true;
       await reader;
       assert.ok(results.every((s) => s === 201));
