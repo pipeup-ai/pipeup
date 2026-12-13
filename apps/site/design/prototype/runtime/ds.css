@@ -589,6 +589,7 @@
 .ds-root[data-ds-radius="square"] {
   --ds-radius-control: 1px;
   --ds-radius-surface: 2px;
+  --ds-radius-sheet: 0px;
   --ds-radius-pill: 2px;
   --ds-radius-avatar: 22%;
 }
@@ -597,6 +598,7 @@
 .ds-root[data-ds-radius="soft"] {
   --ds-radius-control: 8px;
   --ds-radius-surface: 14px;
+  --ds-radius-sheet: 3px;
   --ds-radius-pill: 999px;
   --ds-radius-avatar: 30%;
 }
@@ -604,6 +606,7 @@
 .ds-root[data-ds-radius="round"] {
   --ds-radius-control: 999px;
   --ds-radius-surface: 22px;
+  --ds-radius-sheet: 6px;
   --ds-radius-pill: 999px;
   --ds-radius-avatar: 34%;
 }
@@ -623,6 +626,10 @@
   --ds-layout-measure: 900px;
   --ds-layout-sidebar: 232px;
   --ds-layout-panel: 352px;
+  /* a document on paper (cmp-document): a US Letter sheet, its 1 in margins, and the notes column beside it (D-025) */
+  --ds-layout-sheet: 816px;
+  --ds-layout-sheet-inset: 96px;
+  --ds-layout-note: 288px;
   /* section rhythm */
   --ds-layout-section: 64px;
   --ds-layout-section-lg: 96px;
@@ -718,6 +725,22 @@
 /* split, end: a fluid main column and a fixed panel at the end (a comments panel beside a page) */
 .ds-root .ds-split--end {
   grid-template-columns: minmax(0, 1fr) var(--ds-layout-panel);
+}
+
+/* split, over: the panel at the end floats over the page instead of taking a column, so opening it never moves the
+   page (a comments panel over a document's margin; D-024). Both share one cell; the panel keeps to the end edge. */
+.ds-root .ds-split--over {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-x: clip; /* a panel sliding in, or a note at the edge, never widens the page (a phone would zoom out) */
+}
+
+.ds-root .ds-split--over > * {
+  grid-area: 1 / 1;
+}
+
+.ds-root .ds-split--over > :last-child {
+  z-index: 3;
+  justify-self: end;
 }
 
 /* container: centres content at the page width with side margins */
@@ -869,6 +892,11 @@
 .ds-root.ds-frame--phone {--ds-frame-w:390px;--ds-frame-h:760px}
 .ds-root.ds-frame--tablet {--ds-frame-w:820px;--ds-frame-h:1180px}
 .ds-root.ds-frame--desktop {--ds-frame-w:1440px;--ds-frame-h:900px}
+.ds-root.ds-frame--tablet-landscape {--ds-frame-w:1180px;--ds-frame-h:820px}
+.ds-root.ds-frame--fold-closed {--ds-frame-w:466px;--ds-frame-h:678px}
+.ds-root.ds-frame--fold-open {--ds-frame-w:951px;--ds-frame-h:669px}
+.ds-root.ds-frame--fold-tabletop {--ds-frame-w:669px;--ds-frame-h:951px}
+.ds-root.ds-frame--phone-large {--ds-frame-w:402px;--ds-frame-h:812px}
 .ds-root.ds-frame>[data-state] {display:flex;flex-direction:column;min-height:100%}
 .ds-root.ds-frame>[data-state]>.ds-stack--screen {flex:1 0 auto}
 .ds-root.ds-frame[inert] {overflow:hidden}
@@ -881,6 +909,9 @@
 .ds-root.ds-spec [data-variant]:has(>.ds-stack--screen) {display:block;overflow:hidden}
 .ds-root.ds-spec [data-variant]>.ds-stack--screen {box-sizing:border-box;width:1440px;transform-origin:0 0}
 .ds-root.ds-spec [data-variant]>[data-state] {display:flex;flex:1 1 auto;flex-direction:column;align-items:flex-start;gap:var(--ds-space-2);min-width:0}
+/* A header spans its page: a state that shows one takes the whole row, stretched to it, as it does in use, so it is never
+   squeezed beside another state into running off its surface (D-041). */
+.ds-root.ds-spec [data-variant]>[data-state]:is(:has(header),:has(>.ds-measure),[data-span=row]) {flex-basis:100%;align-items:stretch}
 /* "All" (a Basic's overview): the variants flow side by side, each under its name; a lone state needs no label. */
 .ds-root.ds-spec[data-spec-all] {display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--ds-space-6) var(--ds-space-7)}
 .ds-root.ds-spec[data-spec-all]>:not([data-variant]) {flex-basis:100%}
@@ -959,6 +990,12 @@
 .ds-root.ds-spec-mini--swatches .ds-spec-mini__row {justify-content:flex-start;flex-wrap:nowrap;gap:6px}
 .ds-root.ds-spec-mini--swatches .ds-spec-swatch__chip {width:24px;height:24px}
 .ds-root.ds-spec-mini--swatches .ds-spec-type__sample {flex:none;margin-left:4px;line-height:1;white-space:nowrap}
+/* A non-text pair's sample (FR-457): the mark as a thick ring and a bar on what it sits on. */
+.ds-root.ds-spec-chip--ui {width:56px;height:24px;padding:0;background:var(--ds-spec-bg);box-shadow:inset 0 0 0 3px var(--ds-spec-fg)}
+
+/* Catalog samples keep the authored theme behind the measured component, not its empty wrapper. */
+.ds-root.ds-spec-catalog {position:relative;isolation:isolate;background:transparent}
+.ds-root .ds-spec-catalog-surface {position:absolute;z-index:-1;background:var(--ds-color-surface-default);pointer-events:none}
 
 /* ---- design-system/components/basic/cmp-avatar/component.css ---- */
 /* Avatar (Basic · display). A person's portrait over their initials, so the initials show when there is no image.
@@ -2362,6 +2399,8 @@
 /* the reach: the shortcut, folded away until the control is pointed at or focused */
 .ds-root .ds-comment-control__reach {
   grid-column: 1;
+  display: inline-flex;
+  align-items: center;
   overflow: hidden;
   max-width: 0;
   padding-inline-start: 0;
@@ -2410,6 +2449,7 @@
   overflow: hidden;
   max-width: 0;
   opacity: 0;
+  visibility: hidden; /* folded away it takes no tap: a finger near the control never lands on it */
   padding: 0;
   border: 0;
   border-radius: var(--ds-radius-control);
@@ -2420,18 +2460,33 @@
     max-width var(--ds-motion-settle) var(--ds-motion-ease),
     padding var(--ds-motion-settle) var(--ds-motion-ease),
     opacity var(--ds-motion-settle) var(--ds-motion-ease),
+    visibility var(--ds-motion-settle) var(--ds-motion-ease),
     color var(--ds-motion-quick) var(--ds-motion-ease),
-    background-color var(--ds-motion-quick) var(--ds-motion-ease);
+    background-color var(--ds-motion-quick) var(--ds-motion-ease),
+    border-color var(--ds-motion-quick) var(--ds-motion-ease),
+    box-shadow var(--ds-motion-quick) var(--ds-motion-ease);
 }
 
-.ds-root .ds-stack:hover .ds-comment-control__more,
-.ds-root .ds-stack:focus-within .ds-comment-control__more,
-.ds-root .ds-stack:has(.is-hover) .ds-comment-control__more,
-.ds-root .ds-stack:has(.is-focus) .ds-comment-control__more,
+.ds-root .ds-stack--horizontal:has(> :focus-visible) > .ds-comment-control__more,
+.ds-root .ds-stack--horizontal:has(> .is-hover) > .ds-comment-control__more,
+.ds-root .ds-stack--horizontal:has(> .is-focus) > .ds-comment-control__more,
+.ds-root .ds-stack--horizontal:has(> * > :focus-visible) > * > .ds-comment-control__more,
 .ds-root .ds-comment-control__more[aria-expanded="true"] {
   max-width: var(--ds-target-min);
   min-width: var(--ds-target-min);
   opacity: 1;
+  visibility: visible;
+}
+
+/* pointed at: only where there is a pointer that hovers (a touch screen has none, and nothing may move under a finger) */
+@media (hover: hover) {
+  .ds-root .ds-stack--horizontal:hover > .ds-comment-control__more,
+  .ds-root .ds-stack--horizontal:hover > * > .ds-comment-control__more {
+    max-width: var(--ds-target-min);
+    min-width: var(--ds-target-min);
+    opacity: 1;
+    visibility: visible;
+  }
 }
 
 .ds-root .ds-comment-control__more:hover { color: var(--ds-color-text-default); background-color: var(--ds-color-surface-sunken); }
@@ -2440,6 +2495,51 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ds-root .ds-comment-control__more { transition: none; }
+}
+
+/* more in the corner: written right after a corner control (alone, or as a cmp-popover-menu's trigger), the ⋯ joins
+   the control's shape at the window's very corner: it eases open at the control's end while the control is pointed at
+   or focused, so the control grows toward the start and nothing else moves (D-026) */
+.ds-root .ds-comment-control--corner + .ds-comment-control__more,
+.ds-root .ds-comment-control--corner + * {
+  align-self: flex-end;
+  margin-inline-start: calc(var(--ds-space-4) * -1);
+}
+
+.ds-root .ds-comment-control--corner + .ds-comment-control__more,
+.ds-root .ds-comment-control--corner + * > .ds-comment-control__more {
+  border-block-start: var(--ds-border-width) solid var(--ds-color-border-strong);
+  border-radius: 0;
+  background-color: var(--ds-color-surface-raised);
+  box-shadow: inset var(--ds-border-width) 0 0 var(--ds-color-border-default); /* the hairline between count and ⋯ */
+}
+
+.ds-root .ds-comment-control--corner.is-hover + * > .ds-comment-control__more,
+.ds-root .ds-comment-control--corner:focus-visible + * > .ds-comment-control__more,
+.ds-root .ds-comment-control--corner.is-focus + * > .ds-comment-control__more,
+.ds-root .ds-comment-control--corner + *:has(:focus-visible) > .ds-comment-control__more {
+  max-width: var(--ds-target-min);
+  min-width: var(--ds-target-min);
+  opacity: 1;
+  visibility: visible;
+}
+
+@media (hover: hover) {
+  .ds-root .ds-comment-control--corner:hover + * > .ds-comment-control__more,
+  .ds-root .ds-comment-control--corner + *:hover > .ds-comment-control__more {
+    max-width: var(--ds-target-min);
+    min-width: var(--ds-target-min);
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+.ds-root .ds-comment-control--corner[aria-pressed="true"] + .ds-comment-control__more,
+.ds-root .ds-comment-control--corner[aria-pressed="true"] + * > .ds-comment-control__more {
+  border-block-start-color: var(--ds-color-accent);
+  box-shadow: inset var(--ds-border-width) 0 0 var(--ds-color-text-on-accent);
+  background-color: var(--ds-color-accent);
+  color: var(--ds-color-text-on-accent);
 }
 
 /* on: comment mode; the tag takes the spot colour */
@@ -2500,6 +2600,11 @@
     width: var(--ds-target-touch);
     height: var(--ds-target-touch);
   }
+
+  /* the ⋯ is as tall as the control it joins, so the menu opens above both */
+  .ds-root .ds-comment-control__more {
+    height: var(--ds-target-touch);
+  }
 }
 
 /* ---- design-system/components/basic/cmp-dialog/component.css ---- */
@@ -2558,6 +2663,18 @@
 
 .ds-root .ds-dialog:modal[open][data-ds-leaving]::backdrop {
   animation: ds-dialog-undim var(--ds-motion-settle) var(--ds-motion-ease) forwards;
+}
+
+/* drop (ds-dialog--drop): shown in place where it drops from a control (Safari's question under its toolbar button), not
+   modal. It arrives and leaves as the modal panel does, without the dimmed page; component.js holds it open while it
+   fades out. Instant under the still preset and reduced motion. */
+.ds-root .ds-dialog--drop[open] {
+  animation: ds-dialog-in var(--ds-motion-settle) var(--ds-motion-ease);
+}
+
+.ds-root .ds-dialog--drop[open][data-ds-leaving] {
+  pointer-events: none;
+  animation: ds-dialog-out var(--ds-motion-settle) var(--ds-motion-ease) forwards;
 }
 
 @keyframes ds-dialog-in {
@@ -2680,6 +2797,210 @@
   }
 }
 
+/* ---- design-system/components/basic/cmp-document/component.css ---- */
+/* Document (Basic · surfaces). A page being read or reviewed, set as a document on paper: a US Letter sheet with
+   1 in margins on a quiet desk, typed like a word processor's document (kicker, title, subtitle, headings, body,
+   lists and ruled tables), with a notes column beside the sheet where comments sit when there is room. Values come
+   only from foundation tokens. States: default only; the sheet never changes size or place for what sits beside it.
+   Motion: none of its own. (D-025) */
+
+/* the desk: centres the sheet and leaves room under it */
+.ds-root .ds-document {
+  display: block;
+  flex: 1 0 auto;
+  padding: var(--ds-layout-section-narrow) var(--ds-layout-margin) var(--ds-layout-section-lg);
+  background-color: var(--ds-color-surface-canvas);
+}
+
+/* the sheet: paper, with the page's blocks in one column and a notes column of no width at its text's end edge */
+.ds-root .ds-document__sheet {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 0;
+  align-content: start;
+  row-gap: var(--ds-space-4);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--ds-layout-sheet);
+  min-height: calc(var(--ds-layout-sheet) * 11 / 8.5);
+  margin-inline: auto;
+  padding: var(--ds-layout-sheet-inset);
+  border-radius: var(--ds-radius-sheet);
+  background-color: var(--ds-color-surface-raised);
+  box-shadow: var(--ds-shadow-raised);
+  color: var(--ds-color-text-default);
+  font-family: var(--ds-font-family-base);
+  font-size: var(--ds-text-size-md);
+  line-height: var(--ds-text-leading-body);
+}
+
+.ds-root .ds-document__sheet > * {
+  grid-column: 1;
+  min-width: 0;
+}
+
+/* the notes column beside the sheet: what is placed in it (an aside per block, written right after the block) sits
+   level with its block, outside the sheet, and takes no room */
+.ds-root .ds-document__sheet > .ds-document__margin {
+  grid-column: 2;
+  width: var(--ds-layout-note);
+  margin-inline-start: calc(var(--ds-layout-sheet-inset) + var(--ds-layout-gutter));
+}
+
+/* the words: a word processor's styles, in Pipeup's type */
+.ds-root .ds-document__kicker {
+  margin: 0;
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-text-size-sm);
+}
+
+.ds-root .ds-document__title {
+  margin: 0;
+  font-size: var(--ds-text-size-2xl);
+  font-weight: var(--ds-text-weight-medium);
+  line-height: var(--ds-text-leading-tight);
+  letter-spacing: var(--ds-text-tracking-tight);
+}
+
+.ds-root .ds-document__subtitle {
+  margin: 0;
+  color: var(--ds-color-text-muted);
+  font-size: var(--ds-text-size-lg);
+  line-height: var(--ds-text-leading-tight);
+}
+
+.ds-root .ds-document__sheet h2 {
+  margin: var(--ds-space-4) 0 0;
+  font-size: var(--ds-text-size-xl);
+  font-weight: var(--ds-text-weight-medium);
+  line-height: var(--ds-text-leading-tight);
+}
+
+.ds-root .ds-document__sheet h3 {
+  margin: var(--ds-space-2) 0 0;
+  font-size: var(--ds-text-size-lg);
+  font-weight: var(--ds-text-weight-medium);
+  line-height: var(--ds-text-leading-tight);
+}
+
+.ds-root .ds-document__sheet p,
+.ds-root .ds-document__sheet ul,
+.ds-root .ds-document__sheet ol {
+  margin: 0;
+}
+
+.ds-root .ds-document__sheet ul,
+.ds-root .ds-document__sheet ol {
+  padding-inline-start: var(--ds-space-5);
+}
+
+.ds-root .ds-document__sheet table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--ds-text-size-sm);
+}
+
+.ds-root .ds-document__sheet th,
+.ds-root .ds-document__sheet td {
+  padding: var(--ds-space-1) var(--ds-space-2);
+  border: var(--ds-border-width) solid var(--ds-color-border-default);
+  text-align: start;
+  vertical-align: top;
+}
+
+.ds-root .ds-document__sheet th {
+  background-color: var(--ds-color-surface-sunken);
+  font-weight: var(--ds-text-weight-strong);
+}
+
+/* the sheet and its notes centred together when the screen has room for both */
+@container ds-screen (min-width: 1192px) {
+  .ds-root .ds-document {
+    padding-inline-end: calc(var(--ds-layout-margin) + var(--ds-layout-gutter) + var(--ds-layout-note));
+  }
+}
+
+/* less room: the notes column keeps its width and the sheet takes what is left, from the start edge, with smaller
+   margins of its own (the text keeps a readable measure) */
+@container ds-screen (min-width: 936px) and (max-width: 1191px) {
+  .ds-root .ds-document {
+    padding-inline-end: calc(var(--ds-layout-margin) + var(--ds-layout-gutter) + var(--ds-layout-note));
+  }
+
+  .ds-root .ds-document__sheet {
+    max-width: none;
+    margin-inline: 0;
+    padding-inline: var(--ds-space-7);
+  }
+
+  .ds-root .ds-document__sheet > .ds-document__margin {
+    margin-inline-start: calc(var(--ds-space-7) + var(--ds-layout-gutter));
+  }
+}
+
+/* no room for a notes column: what it holds opens in a sheet over the lower part of the window, and the page keeps
+   room under its end so every line can scroll up above that sheet */
+@container ds-screen (max-width: 935px) {
+  .ds-root .ds-document {
+    padding-block-end: calc(var(--ds-layout-section-lg) * 3);
+  }
+
+  .ds-root .ds-document__sheet > .ds-document__margin {
+    position: fixed;
+    z-index: 11; /* over the page's corner messages, under nothing but the corner control left clear below it */
+    inset-inline: 0;
+    inset-block-end: 0;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: var(--ds-space-2) var(--ds-space-2) calc(var(--ds-target-min) + var(--ds-space-2));
+    pointer-events: none;
+  }
+
+  .ds-root .ds-document__sheet > .ds-document__margin > * {
+    pointer-events: auto;
+  }
+}
+
+/* a narrow screen: the sheet is the screen, with the screen's own margins */
+@container ds-screen (max-width: 720px) {
+  .ds-root .ds-document {
+    padding-inline: 0;
+    padding-block-start: 0;
+    background-color: var(--ds-color-surface-raised);
+  }
+
+  .ds-root .ds-document__sheet {
+    min-height: 0;
+    padding: var(--ds-layout-section-narrow) var(--ds-layout-margin-narrow);
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+/* All comments (the panel of a ds-split--over, its last child) opening beside the document slides the whole page toward the start edge,
+   easing, just far enough that no line of the sheet is under the panel (at most the panel's width); closing slides it
+   back. The page is never reflowed. */
+.ds-root .ds-document {
+  transition: translate var(--ds-motion-settle) var(--ds-motion-ease);
+}
+
+.ds-root .ds-split--over:has(> :last-child:not([hidden]):not([data-ds-leaving])) .ds-document {
+  translate: calc(min(var(--ds-layout-panel), max(var(--ds-layout-gutter) * 0, (var(--ds-layout-sheet) - var(--ds-layout-gutter) - var(--ds-layout-note)) / 2 + var(--ds-layout-gutter) + var(--ds-layout-panel) - 50cqw)) * -1) 0;
+}
+
+@container ds-screen (min-width: 936px) and (max-width: 1191px) {
+  .ds-root .ds-split--over:has(> :last-child:not([hidden]):not([data-ds-leaving])) .ds-document {
+    translate: calc((var(--ds-layout-panel) - var(--ds-layout-margin) - var(--ds-layout-note)) * -1) 0;
+  }
+}
+
+@container ds-screen (max-width: 935px) {
+  .ds-root .ds-split--over:has(> :last-child:not([hidden]):not([data-ds-leaving])) .ds-document {
+    translate: calc(min(var(--ds-layout-panel), 100cqw) * -1) 0;
+  }
+}
+
 /* ---- design-system/components/basic/cmp-highlight/component.css ---- */
 /* Highlight (Basic · display). A soft wash behind the words a thread is about, or a pending selection.
    Values come only from foundation tokens. States: :hover/.is-hover (the wash deepens), :focus-visible/.is-focus. */
@@ -2696,6 +3017,9 @@
   font: inherit;
   line-height: inherit;
   text-align: inherit;
+  /* inline: it wraps with the words it marks and adds no padding, so marking words never moves a line (D-024) */
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
   cursor: pointer;
   transition:
     opacity var(--ds-motion-settle) var(--ds-motion-ease),
@@ -3119,6 +3443,23 @@
   display: none;
 }
 
+/* placed: a pin on a document, written just after the element it points at and floated, taking no room, so dropping
+   it never moves the page (D-024): in the page's margin before that element, level with its last line; on a narrow
+   screen, with no margin, just under the element's start */
+.ds-root .ds-pin--placed {
+  position: absolute;
+  z-index: 2;
+  margin-block-start: calc(var(--ds-target-min) * -1);
+  margin-inline-start: calc((var(--ds-target-min) + var(--ds-space-2)) * -1);
+}
+
+@container ds-screen (max-width: 720px) {
+  .ds-root .ds-pin--placed {
+    margin-block-start: var(--ds-space-1);
+    margin-inline-start: 0;
+  }
+}
+
 /* ---- design-system/components/basic/cmp-segmented-control/component.css ---- */
 /* Segmented control (Basic · inputs). Native radios on a sunken track; the checked option is a raised segment.
    Values come only from foundation tokens.
@@ -3375,6 +3716,17 @@
   inset-inline-end: var(--ds-space-5);
   display: flex;
   gap: var(--ds-space-2);
+}
+
+/* the stage: a deck's slides share one place, so a turn cross-fades without moving the controls or the page */
+.ds-root .ds-slide__stage {
+  display: grid;
+  min-width: 0;
+}
+
+.ds-root .ds-slide__stage > * {
+  grid-area: 1 / 1;
+  min-width: 0;
 }
 
 /* ---- design-system/components/basic/cmp-sparkline/component.css ---- */
@@ -4000,6 +4352,46 @@
   display: none;
 }
 
+/* margin: the column beside the page that holds the cards about one block (an aside in the page's grid, level with
+   its block). It takes no room, so a card arriving, opening, growing or leaving never moves the page; the cards float
+   level with their block, and component.js moves a margin down (a transform easing over --ds-motion-settle) when the
+   cards above would cover it, so nearby threads stack (D-024). On a narrow screen the margin sits under its block and
+   its cards float over what follows. */
+.ds-root .ds-comment-card__margin {
+  position: relative;
+  z-index: 1;
+  align-self: start;
+  height: 0;
+  transition: transform var(--ds-motion-settle) var(--ds-motion-ease);
+}
+
+.ds-root .ds-comment-card__margin > * {
+  flex: none;
+}
+
+/* on a narrow screen there is no margin beside the text: only the card being written or read, or the thread just sent
+   (aria-current="true"), floats under its block, over what follows; threads at rest are reached by their marks, the comment control's count and All comments, so no
+   card covers the text being read (D-024) */
+@container ds-screen (max-width: 720px) {
+  .ds-root .ds-comment-card__margin > .ds-comment-card:not(.ds-comment-card--open):not(.ds-comment-card--composing):not([aria-current="true"]) {
+    display: none;
+  }
+}
+
+/* beside a document with no room for its notes column, the same, in the sheet over the lower part of the window:
+   only the card being written or read, or the thread just sent (aria-current), shows there, as wide as the sheet */
+@container ds-screen (max-width: 935px) {
+  .ds-root .ds-document__margin.ds-comment-card__margin > .ds-comment-card:not(.ds-comment-card--open):not(.ds-comment-card--composing):not([aria-current="true"]) {
+    display: none;
+  }
+
+  .ds-root .ds-document__margin.ds-comment-card__margin > .ds-comment-card {
+    max-width: var(--ds-layout-sheet);
+    margin-inline: auto;
+    box-shadow: var(--ds-shadow-overlay);
+  }
+}
+
 /* ---- design-system/components/composite/cmp-comments-panel/component.css ---- */
 /* Comments panel (Composite · connected). Built from cmp-chip (filter), cmp-icon-button (quiet), cmp-comment-card,
    cmp-avatar (sm), cmp-button (quiet), cmp-kbd and cmp-switch. A sheet beside the page with an ink edge on its start
@@ -4015,8 +4407,8 @@
   position: sticky;
   inset-block-start: 0;
   align-self: start;
-  height: 100vh;
-  max-height: 100vh;
+  height: 100cqh; /* the screen's height where the screen is a size container, else the window's (small viewport) */
+  max-height: 100cqh;
   min-height: 0;
   border-inline-start: var(--ds-border-width) solid var(--ds-color-border-strong);
   background-color: var(--ds-color-surface-default);
@@ -4097,6 +4489,21 @@
   white-space: nowrap;
 }
 
+/* the name gives way first, ending in an ellipsis, so the switch, its keys and the ⋯ always fit (D-026) */
+.ds-root .ds-comments-panel__footer > .ds-avatar + span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ds-root .ds-comments-panel__footer > * {
+  flex: none;
+}
+
+.ds-root .ds-comments-panel__footer > .ds-avatar + span {
+  flex: 0 1 auto;
+}
+
 .ds-root .ds-comments-panel__footer > .ds-popover-menu,
 .ds-root .ds-comments-panel__footer > .ds-icon-button {
   margin-inline-start: auto;
@@ -4142,15 +4549,13 @@
   display: block;
 }
 
-/* the room for the bar is taken only while the bar shows */
-.ds-root .ds-naming-bar:has(.ds-naming-bar__bar:not([hidden])) {
-  padding-block-start: var(--ds-control-height);
-}
-
+/* the bar floats above the block's end edge, over the end of what is above it (most often blank: a heading or a
+   paragraph's last line ends short): it never takes room, so picking a block never moves the page (D-024, D-026) */
 .ds-root .ds-naming-bar__bar {
   position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 0;
+  z-index: 2;
+  inset-block-end: calc(100% + var(--ds-space-1) + var(--ds-border-width-strong));
+  inset-inline-end: calc((var(--ds-space-1) + var(--ds-border-width-strong)) * -1); /* at the block's end, where the line above most often ends short */
   display: inline-flex;
   align-items: center;
   gap: var(--ds-space-1);
@@ -4168,8 +4573,15 @@
   text-transform: uppercase;
   white-space: nowrap;
   transition: opacity var(--ds-motion-quick) var(--ds-motion-ease);
+  pointer-events: none; /* the words it floats over stay pickable and selectable; only its buttons take the pointer */
 }
 
+.ds-root .ds-naming-bar__bar > .ds-icon-button {
+  pointer-events: auto;
+}
+
+/* hover: while the pointer rests on the page's words (the block's, or the end of the block above that the bar covers),
+   the bar fades to half so those words can be read; on the bar itself it is whole */
 .ds-root .ds-naming-bar:hover .ds-naming-bar__bar,
 .ds-root .ds-naming-bar.is-hover .ds-naming-bar__bar {
   opacity: 0.5;
@@ -4202,6 +4614,32 @@
   border-radius: var(--ds-radius-control);
   background-color: var(--ds-color-accent-surface);
   transition: outline-color var(--ds-motion-settle) var(--ds-motion-ease);
+}
+
+/* offer: holds the selection's comment icon (a cmp-icon-button), placed after the selected words and floated past the block's
+   end edge, level with the selection's last line; it takes no room, so the paragraph never grows (D-024) */
+.ds-root .ds-naming-bar__offer {
+  position: absolute;
+  z-index: 2;
+  inset-inline-start: calc(100% + var(--ds-space-2));
+  transition: opacity var(--ds-motion-settle) var(--ds-motion-ease);
+}
+
+.ds-root .ds-naming-bar__offer[data-ds-arriving],
+.ds-root .ds-naming-bar__offer[data-ds-leaving] {
+  opacity: 0;
+}
+
+.ds-root .ds-naming-bar__offer[data-ds-arriving] {
+  transition: none;
+}
+
+/* on a narrow screen there is no margin: the icon sits at the screen's right edge */
+@container ds-screen (max-width: 720px) {
+  .ds-root .ds-naming-bar__offer {
+    inset-inline-start: auto;
+    inset-inline-end: calc(var(--ds-layout-margin-narrow) * -1);
+  }
 }
 
 /* arriving (one frame) and leaving (until hidden): the bar fades */

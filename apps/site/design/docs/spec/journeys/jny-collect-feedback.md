@@ -15,8 +15,8 @@ Tom gathers every reviewer's comments, pinned to their places and signed, in one
 
 <details><summary>Acceptance criteria (2)</summary>
 
-- **AC-see-everyones-comments-1** (FR-020): Given five threads by three writers, when the page renders, then each card shows its writer's name and the tag reads 4. _(proven in the prototype, 2026-11-26)_
-- **AC-see-everyones-comments-2** (FR-020): Given a thread by Red Fox, when Tom opens its More menu, then it offers Copy thread only. _(proven in the prototype, 2026-11-26)_
+- **AC-see-everyones-comments-1** (FR-020): Given five threads by three writers, when the page renders, then each card shows its writer's name and the tag reads 4. _(proven in the prototype, 2026-11-28)_
+- **AC-see-everyones-comments-2** (FR-020): Given a thread by Red Fox, when Tom opens its More menu, then it offers Copy thread only. _(proven in the prototype, 2026-11-28)_
 
 </details>
 
@@ -31,8 +31,8 @@ Wording (text the mock does not show as it is; `{…}` is what the data fills in
 
 <details><summary>Acceptance criteria (2)</summary>
 
-- **AC-hand-to-agent-1** (FR-021): Given four threads by three writers, when Tom copies as Markdown, then the clipboard names Maya Lindqvist, Red Fox and Otter on their comments and the message reads "Copied 4 comments as Markdown." _(proven in the prototype, 2026-11-26)_
-- **AC-hand-to-agent-2** (FR-021): Given the agents add-on on the page, when he chooses Copy for my agent, then the clipboard holds the four open comments with their places and how to answer them, and the message reads "Copied 4 comments for your agent." _(proven in the prototype, 2026-11-26)_
+- **AC-hand-to-agent-1** (FR-021): Given four threads by three writers, when Tom copies as Markdown, then the clipboard names Maya Lindqvist, Red Fox and Otter on their comments and the message reads "Copied 4 comments as Markdown." _(proven in the prototype, 2026-11-28)_
+- **AC-hand-to-agent-2** (FR-021): Given the agents add-on on the page, when he chooses Copy for my agent, then the clipboard holds the four open comments with their places and how to answer them, and the message reads "Copied 4 comments for your agent." _(proven in the prototype, 2026-11-28)_
 
 </details>
 

@@ -1,12 +1,12 @@
 /* Pipeup's own behaviour in the prototype (prototype/app.js): what the Review a document journey needs beyond the
  * runtime's data-* attributes. It never styles anything; the design system does.
- * - Comment mode (⇧⌥C, the menu's Start commenting, the panel's switch): hovering outlines and names the block under
+ * - Comment mode (Shift+Option+C, the menu's Start commenting, the panel's switch): hovering outlines and names the block under
  *   the pointer (cmp-naming-bar); clicking it opens the comment box beside it (cmp-comment-card, composing); selecting
  *   words offers one comment icon past the paragraph's end; Option-click (or the bar's Pin) drops a pin (cmp-pin).
  * - Threads are kept in the runtime's ui state for the session and drawn as cards in the column level with their
  *   block; words threads mark their words with cmp-highlight. A thread takes replies, reactions (the quick row) and
  *   the More menu (Copy thread, Edit, Delete with its dialog).
- * - Cancel or Esc with words typed shows "Comment discarded." with Undo (also ⌘Z) for a few seconds.
+ * - Cancel or Esc with words typed shows "Comment discarded." with Undo (also Command+Z) for a few seconds.
  * - The corner tag (cmp-comment-control) counts the open threads; one click starts and stops comment mode, and the ⋯
  *   beside it (press and hold by touch, ↑ from the keyboard) opens the menu (cmp-popover-menu): where comments are, the
  *   name row edits in place, Copy comments as Markdown or as text, Theme, All comments, Hide comments, Start commenting.
@@ -91,7 +91,15 @@
   }
   function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   function isMac() { return /Mac|iPhone|iPad/.test(navigator.platform); }
-  function shortcut() { return isMac() ? "⇧⌥C" : "Shift+Alt+C"; }
+  function shortcut() { return isMac() ? "Shift+Option+C" : "Shift+Alt+C"; } // in words, for labels
+  // the keys as the design system draws them: each key a cmp-kbd, a Mac's modifier keys as their icons (D-026)
+  function icon(n) { return '<span class="ds-icon ds-icon--sm" data-icon="' + n + '" aria-hidden="true"></span>'; }
+  function keysHtml() {
+    if (isMac()) return '<kbd class="ds-kbd">' + icon("arrow-fat-up") + '<span class="ds-visually-hidden">Shift</span></kbd> <kbd class="ds-kbd">' + icon("option") + '<span class="ds-visually-hidden">Option</span></kbd> <kbd class="ds-kbd">C</kbd>';
+    return '<kbd class="ds-kbd">Shift</kbd> <kbd class="ds-kbd">Alt</kbd> <kbd class="ds-kbd">C</kbd>';
+  }
+  function reachHtml() { return isMac() ? icon("arrow-fat-up") + icon("option") + "C" : "Shift+Alt+C"; }
+  function setHtml(el, html) { if (el.getAttribute("data-keys") !== html) { el.innerHTML = html; el.setAttribute("data-keys", html); } } // compared with what was written, not innerHTML: the runtime then draws each icon's <svg> inside
 
   // ---- showing and hiding with the components' arriving and leaving states (never hidden alone)
 
@@ -159,7 +167,7 @@
       doc.querySelector("[data-s-count]").textContent = String(n);
       doc.querySelector("[data-s-name]").textContent = S.get("sname", "") || "Add your name";
       doc.querySelector('[data-s="mode"]').setAttribute("aria-pressed", mode ? "true" : "false");
-      doc.querySelectorAll("[data-shortcut]").forEach(function (e) { e.textContent = shortcut(); });
+      doc.querySelectorAll("[data-shortcut]").forEach(function (e) { setHtml(e, keysHtml()); });
       // the badge
       var badge = sButton.querySelector(".ds-browser-chrome__badge"), want = n ? String(n) : mode ? "on" : "";
       if (want && !badge) { badge = doc.createElement("span"); badge.className = "ds-browser-chrome__badge"; sButton.appendChild(badge); sArrive(badge); }
@@ -177,21 +185,25 @@
       var html = "";
       if (composing) html = '<article class="ds-comment-card ds-comment-card--composing" aria-label="New comment" data-ref="new-comment" data-compose><div class="ds-comment-card__you">' + avatarS() + "<span>You're " + esc(S.get("sname", "") || "Green Otter") + '</span><button class="ds-button ds-button--link" type="button" data-s="name">' + (S.get("sname", "") ? "edit name" : "add your name") + '</button></div><div class="ds-comment-card__box"><div class="ds-text-field"><label class="ds-text-field__label ds-visually-hidden" for="first-comment-text">Comment</label><textarea class="ds-text-field__input" id="first-comment-text" rows="3" placeholder="Comment or add others with @" data-s-text></textarea></div><div class="ds-comment-card__buttons"><button class="ds-button ds-button--quiet" type="button" data-s="cancel">Cancel</button><button class="ds-button ds-button--primary" type="button" aria-disabled="true" data-s="send">Comment</button></div></div></article>';
       else if (sText()) html = '<article class="ds-comment-card" aria-label="Thread by ' + esc(S.get("sname", "") || "Green Otter") + '" data-ref="thread"><div class="ds-comment-card__head">' + avatarS() + '<span class="ds-comment-card__name">' + esc(S.get("sname", "") || "Green Otter") + '</span><span class="ds-comment-card__time" title="Today at ' + clockTime(S_CLOCK) + '">just now</span></div><p class="ds-comment-card__text">' + esc(sText()) + "</p></article>";
-      if ((sColumn.getAttribute("data-rendered") || "") !== html) { var draft = sColumn.querySelector("[data-s-text]"); var dv = draft ? draft.value : ""; sColumn.innerHTML = html; sColumn.setAttribute("data-rendered", html); var card = sColumn.querySelector(".ds-comment-card"); if (card) sArrive(card); var ta = sColumn.querySelector("[data-s-text]"); if (ta) { if (dv) ta.value = dv; ta.focus(); } }
+      if ((sColumn.getAttribute("data-rendered") || "") !== html) { var draft = sColumn.querySelector("[data-s-text]"); var dv = draft ? draft.value : ""; sColumn.innerHTML = html; sColumn.setAttribute("data-rendered", html); var card = sColumn.querySelector(".ds-comment-card"); if (card) sArrive(card); var ta = sColumn.querySelector("[data-s-text]"); if (ta) { if (dv) ta.value = dv; ta.focus({ preventScroll: true }); } }
       var marker = content.querySelector(".ds-highlight");
-      if (sText() && !marker) content.innerHTML = '<button class="ds-highlight" type="button" aria-label="Comment by you: ' + esc(sText()) + '" data-s="open">' + content.textContent + "</button>";
+      if (sText() && !marker) content.innerHTML = '<span class="ds-highlight" role="button" tabindex="0" aria-label="Comment by you: ' + esc(sText()) + '" data-s="open">' + content.textContent + "</span>";
       else if (!sText() && marker) content.textContent = marker.textContent;
       if (!mode && !sHint.hidden) sLeave(sHint);
     }
     function avatarS() { var nm = S.get("sname", "") || "Green Otter"; var ini = nm.split(/\s+/).map(function (w) { return w.charAt(0); }).join("").slice(0, 2).toUpperCase(); return '<span class="ds-avatar ds-avatar--sm" aria-hidden="true"><span class="ds-avatar__initials">' + esc(ini) + "</span></span>"; }
     function sStart() {
       // Comment on this page, the shortcut or the right-click item: in Safari the first time asks once, then the press goes through
-      if (S.get("sallowed", "") !== "1") { sCloseMenu(); sSheet.showModal(); return; }
+      if (S.get("sallowed", "") !== "1") { sCloseMenu(); sAsk(); return; }
       sCloseMenu(); S.set("son", "1"); S.set("smode", "1");
       if (S.get("shinted", "") !== "1") { S.set("shinted", "1"); sArrive(sHint); }
       sRender();
     }
-    function sAllow(every) { S.set("sallowed", "1"); if (every) S.set("sasked", "1"); sSheet.close(); sStart(); }
+    // Safari's question drops from the toolbar button into the window's popover place, over the page: shown in place, not modal
+    function sAsk() { if (!sSheet.open) sSheet.show(); }
+    function sAllow(every) { S.set("sallowed", "1"); if (every) S.set("sasked", "1"); sDismiss(); sStart(); }
+    // The question leaves as it arrived (cmp-dialog's drop variant), then closes
+    function sDismiss() { if (window.dsDialog) window.dsDialog.close(sSheet); else sSheet.close(); }
     function sSend() {
       var ta = sColumn.querySelector("[data-s-text]"); if (!ta || !ta.value.trim()) return;
       S.set("stext", ta.value.trim()); S.set("scompose", ""); S.set("spicked", "");
@@ -235,8 +247,9 @@
     doc.addEventListener("keydown", function (e) {
       if (e.code === "KeyC" && e.shiftKey && e.altKey && !e.metaKey && !e.ctrlKey && !e.repeat) { e.preventDefault(); if (sBuiltIn()) { notDesignedS("The page's own Pipeup takes the shortcut: Review a document"); return; } if (!sOn()) sStart(); else { S.set("smode", sMode() ? "" : "1"); sRender(); } return; }
       if (e.key === "Enter" && !e.shiftKey && e.target.closest && e.target.closest("[data-s-text]")) { e.preventDefault(); sSend(); return; }
+      if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches('[data-s="open"]')) { e.preventDefault(); e.target.click(); return; }
       if (e.key === "Escape") {
-        if (sSheet.open) return;
+        if (sSheet.open) { sDismiss(); return; }
         if (e.target.closest && e.target.closest("[data-s-text]")) { S.set("scompose", ""); sRender(); return; }
         if (sMenuOpen()) return;
         if (sOn() && sMode()) { S.set("smode", ""); S.set("spicked", ""); sRender(); }
@@ -247,12 +260,13 @@
       sBatching = true;
       ["son", "smode", "stext", "scompose", "spicked", "ssave", "sapp", "sallowed", "sasked", "shinted", "ssaidsaved", "sname", "sbuilt"].forEach(function (k) { S.set(k, ""); });
       S.set("sview", name);
+      if (sSheet.open) sSheet.close();
       sHint.hidden = true; sSaved.hidden = true; sColumn.innerHTML = ""; sColumn.removeAttribute("data-rendered");
       var after = null;
       switch (name) {
         case "turn-on-in-safari": break;
         case "press-pipeup": after = sOpenMenu; break;
-        case "allow-once": after = function () { sSheet.showModal(); }; break;
+        case "allow-once": after = sAsk; break;
         case "first-comment": S.set("sallowed", "1"); S.set("sasked", "1"); S.set("son", "1"); S.set("smode", "1"); S.set("shinted", "1"); S.set("spicked", "1"); S.set("scompose", "1"); break;
         case "the-menu": S.set("sallowed", "1"); S.set("sasked", "1"); S.set("son", "1"); S.set("shinted", "1"); S.set("ssaidsaved", "1"); S.set("stext", "Two weeks after the beta is tight; say which week."); after = sOpenMenu; break;
         case "built-in-page": S.set("sallowed", "1"); S.set("sasked", "1"); S.set("sbuilt", "1"); after = sOpenMenu; break;
@@ -296,6 +310,7 @@
   function blockEl(id) { return report.querySelector('.ds-naming-bar[data-block="' + id + '"]'); }
   function contentOf(wrap) { return wrap.querySelector("[data-ref]"); }
   function columnOf(id) { return report.querySelector('[data-column="' + id + '"]'); }
+  function marginOf(block) { return block === "pin-spot" ? "path-heading" : block; } // a pin's cards float beside the heading it is under
   function words(w) { return contentOf(w).textContent.trim().split(/\s+/).slice(0, 5).join(" "); }
 
   doc.querySelectorAll(".ds-naming-bar[data-block]").forEach(function (w) {
@@ -337,7 +352,7 @@
     return h + "</div>";
   }
   function card(t, open) {
-    var h = '<article class="ds-comment-card' + (open ? " ds-comment-card--open" : "") + '" data-thread="' + t.id + '" aria-label="Thread by ' + esc(writer(t)) + '" data-ref="thread-' + t.id + '">';
+    var h = '<article class="ds-comment-card' + (open ? " ds-comment-card--open" : "") + '"' + (get("recent", "") === t.id ? ' aria-current="true"' : "") + ' data-thread="' + t.id + '" aria-label="Thread by ' + esc(writer(t)) + '" data-ref="thread-' + t.id + '">';
     if (open) h += '<div class="ds-comment-card__head">' + avatar(t) + '<span class="ds-comment-card__name">' + esc(writer(t)) + "</span>" + timeOf(t) + actions(t) + "</div>";
     else h += '<div class="ds-comment-card__head" role="button" tabindex="0" aria-expanded="false" aria-label="Open the thread by ' + esc(writer(t)) + '" data-open>' + avatar(t) + '<span class="ds-comment-card__name">' + esc(writer(t)) + "</span>" + timeOf(t) + actions(t) + "</div>";
     if (open && get("edit", "") === t.id) {
@@ -372,6 +387,18 @@
       '<button class="ds-icon-button ds-icon-button--quiet" type="button" aria-label="Inside it" title="Inside it" disabled><span class="ds-icon" data-icon="caret-down"></span></button>' +
       '<button class="ds-icon-button ds-icon-button--quiet" type="button" aria-label="Pin" title="Pin" data-bar-pin><span class="ds-icon" data-icon="push-pin"></span></button>';
   }
+  // the browser's own selection stays on the words the drawn selection marks, so they can still be copied
+  var reselecting = false;
+  function keepSelection(content) {
+    var span = content.querySelector(".ds-highlight--selection"), s = window.getSelection && window.getSelection();
+    if (!span || !s) return;
+    try { reselecting = true; var r = doc.createRange(); r.selectNodeContents(span); s.removeAllRanges(); s.addRange(r); } catch (e) { /* no selection */ }
+    setTimeout(function () { reselecting = false; }, 0);
+  }
+  function dropSelection() {
+    var s = window.getSelection && window.getSelection();
+    if (s && !s.isCollapsed && s.anchorNode && s.anchorNode.parentElement && s.anchorNode.parentElement.closest(".ds-highlight--selection")) s.removeAllRanges();
+  }
   function injectWords(content, quote, html) {
     var s = content.getAttribute("data-original");
     var i = s.indexOf(quote);
@@ -397,6 +424,14 @@
     var cur = col.getAttribute("data-rendered") || "";
     var key = html.replace(/>[^<]*<\/textarea>/g, "></textarea>").replace(/ aria-disabled="true"( data-send)/, "$1").replace(/ aria-disabled="true"( data-reply-send)/, "$1");
     if (cur === key) return;
+    var going = col.querySelectorAll(".ds-comment-card:not([hidden])");
+    if (!html && going.length) { // the last cards leave as they arrived, then the column empties
+      col.setAttribute("data-rendered", "");
+      Object.keys(shown).forEach(function (k) { if (k.slice(-(col.getAttribute("data-column") || "panel").length - 1) === ":" + (col.getAttribute("data-column") || "panel")) delete shown[k]; });
+      going.forEach(function (el) { leave(el); });
+      setTimeout(function () { if ((col.getAttribute("data-rendered") || "") === "") col.innerHTML = ""; }, settle());
+      return;
+    }
     var drafts = {};
     col.querySelectorAll("textarea, [data-name-input]").forEach(function (ta) { drafts[ta.id] = ta.value; });
     col.innerHTML = html;
@@ -439,10 +474,10 @@
     doc.querySelectorAll("[data-theme-label]").forEach(function (e) { e.textContent = theme === "light" ? "Light" : theme === "dark" ? "Dark" : "Automatic"; });
     doc.querySelectorAll("[data-name-text]").forEach(function (e) { e.textContent = name(); });
     doc.querySelectorAll("[data-initials]").forEach(function (e) { e.textContent = initials(); });
-    doc.querySelectorAll("[data-shortcut]").forEach(function (e) { e.textContent = shortcut(); });
-    doc.querySelectorAll(".ds-comment-control__reach").forEach(function (r) { r.textContent = shortcut(); });
+    doc.querySelectorAll("[data-shortcut]").forEach(function (e) { setHtml(e, keysHtml()); });
+    doc.querySelectorAll(".ds-comment-control__reach").forEach(function (r) { setHtml(r, reachHtml()); });
     var key = doc.querySelector("[data-copy-key]");
-    if (key) key.textContent = isMac() ? "⌘" : "Ctrl";
+    if (key) setHtml(key, isMac() ? icon("command") + '<span class="ds-visually-hidden">Command</span>' : "Ctrl");
     // the name row in the menu
     var editingMenu = get("nameEditing", "") === "menu";
     doc.querySelector("[data-name-row]").hidden = editingMenu;
@@ -456,10 +491,20 @@
     doc.querySelectorAll(".ds-naming-bar[data-block]").forEach(function (w) {
       var id = w.getAttribute("data-block"), content = contentOf(w), html = content.getAttribute("data-original");
       var wordsThread = open.filter(function (t) { return t.block === id && t.kind === "words"; })[0];
-      if (wordsThread && !hide) html = injectWords(content, wordsThread.quote, '<button class="ds-highlight" type="button" aria-label="Comment by ' + esc(name()) + ": " + esc(wordsThread.text) + '" data-open-thread="' + wordsThread.id + '">' + esc(wordsThread.quote) + "</button>");
+      if (sel && sel.block === id) html = injectWords(content, sel.quote, '<span class="ds-highlight ds-highlight--selection">' + esc(sel.quote) + '</span><span class="ds-naming-bar__offer"><button class="ds-icon-button ds-icon-button--quiet" type="button" aria-label="Comment on the selected words" data-ref="selection-icon" data-selection-icon><span class="ds-icon" data-icon="chat-circle"></span></button></span>');
       else if (c && c.block === id && c.kind === "words") html = injectWords(content, c.quote, '<span class="ds-highlight">' + esc(c.quote) + "</span>");
-      else if (sel && sel.block === id) html = injectWords(content, sel.quote, '<span class="ds-highlight ds-highlight--selection">' + esc(sel.quote) + "</span>") + ' <button class="ds-icon-button ds-icon-button--quiet" type="button" aria-label="Comment on the selected words" data-ref="selection-icon" data-selection-icon><span class="ds-icon" data-icon="chat-circle"></span></button>';
-      if (content.innerHTML !== html) content.innerHTML = html;
+      else if (wordsThread && !hide) html = injectWords(content, wordsThread.quote, '<span class="ds-highlight" role="button" tabindex="0" aria-label="Comment by ' + esc(name()) + ": " + esc(wordsThread.text) + '" data-open-thread="' + wordsThread.id + '">' + esc(wordsThread.quote) + "</span>");
+      if (content.innerHTML !== html) {
+        var offer = content.querySelector(".ds-naming-bar__offer");
+        var since = offer ? Number(offer.getAttribute("data-ds-leaving") || 0) : 0;
+        if (offer && html.indexOf("ds-naming-bar__offer") < 0 && (!since || Date.now() - since < settle())) { // the icon fades out before the words go back
+          if (!since) { offer.setAttribute("data-ds-leaving", String(Date.now())); setTimeout(render, settle() + 20); }
+        } else {
+          content.innerHTML = html;
+          var offered = content.querySelector(".ds-naming-bar__offer");
+          if (offered) { arrive(offered); keepSelection(content); }
+        }
+      }
       var picked = on && !sel && hoverBlock === id;
       var bar = w.querySelector(".ds-naming-bar__bar");
       content.classList.toggle("ds-naming-bar__target", picked);
@@ -479,21 +524,20 @@
     var pinComposing = c && c.kind === "pin";
     var spot = doc.querySelector('[data-ref="pin-spot"]');
     var wantPin = !hide && (pinThread || pinComposing);
-    var pinCol = columnOf("pin-spot");
-    if (!pinRow) { /* no pin row on this page */ }
+    if (!pinRow) { /* no pin on this page */ }
     else if (wantPin) {
-      pinRow.hidden = false; pinCol.hidden = false;
       var pin = spot.querySelector(".ds-pin");
-      if (!pin) { spot.innerHTML = '<button class="ds-pin" type="button" data-pin></button>'; pin = spot.querySelector(".ds-pin"); arrive(pin); }
+      if (pin && pin.hasAttribute("data-ds-leaving")) { pin.remove(); pin = null; }
+      if (!pin) { spot.innerHTML = '<button class="ds-pin ds-pin--placed" type="button" data-pin></button>'; pin = spot.querySelector(".ds-pin"); arrive(pin); }
       var isOpen = pinComposing || (pinThread && openId === pinThread.id);
       pin.setAttribute("aria-expanded", isOpen ? "true" : "false");
       pin.setAttribute("aria-label", pinThread ? "Comment by " + name() + ": " + pinThread.text : "New pin");
       var number = pinThread ? String(open.indexOf(pinThread) + 1) : "";
       var want = number ? '<span class="ds-pin__number">' + number + "</span>" : '<span class="ds-icon" data-icon="push-pin"></span>';
       if (pin.innerHTML !== want) pin.innerHTML = want;
-    } else if (!pinRow.hidden) {
+    } else {
       var p = spot.querySelector(".ds-pin");
-      leave(p, function () { spot.innerHTML = ""; pinRow.hidden = true; pinCol.hidden = true; });
+      if (p && !p.hasAttribute("data-ds-leaving")) leave(p, function () { if (p.parentNode) p.remove(); });
     }
     // the columns beside the page
     var blockedText = get("blockedText", "");
@@ -502,13 +546,12 @@
       var html = "";
       if (id === "river-rose" && blockedText && !blockedMessage.hidden) html = '<div class="ds-code-block ds-code-block--compact" data-ds="code-block" data-ref="markdown-text"><div class="ds-code-block__header"><span class="ds-code-block__title">Your comments as Markdown, selected</span></div><pre class="ds-code-block__code"><code>' + esc(blockedText) + "</code></pre></div>";
       else {
-        if (c && c.block === id && !inPanel) html += composingCard(c);
-        if (!hide) open.filter(function (t) { return t.block === id; }).forEach(function (t) { html += card(t, openId === t.id && !inPanel); });
+        if (c && marginOf(c.block) === id && !inPanel) html += composingCard(c);
+        if (!hide && !inPanel) open.filter(function (t) { return marginOf(t.block) === id; }).forEach(function (t) { html += card(t, openId === t.id); }); // the panel lists them while it is open
       }
       renderColumn(col, html);
     });
     // All comments
-    body.className = inPanel ? "ds-split ds-split--end" : "ds-stack ds-stack--fill";
     doc.querySelector("[data-footer-mode]").setAttribute("aria-checked", on ? "true" : "false");
     doc.querySelectorAll("[data-filter]").forEach(function (f) { f.setAttribute("aria-pressed", get(f.getAttribute("data-filter"), "") === "1" ? "true" : "false"); });
     if (inPanel) {
@@ -533,17 +576,17 @@
     // focus the design names
     if (get("focusCompose", "") === "1") {
       var ta = doc.querySelector("[data-compose-text]");
-      if (ta && doc.activeElement !== ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+      if (ta && doc.activeElement !== ta) { ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); }
       set("focusCompose", "");
     }
     if (get("focusReply", "") === "1") {
       var ra = doc.querySelector("[data-reply]");
-      if (ra && !("ontouchstart" in window)) ra.focus();
+      if (ra && !("ontouchstart" in window)) ra.focus({ preventScroll: true });
       set("focusReply", "");
     }
     if (get("focusName", "") === "1") {
       var ni = doc.querySelector("[data-name-input]");
-      if (ni) { ni.focus(); ni.setSelectionRange(ni.value.length, ni.value.length); }
+      if (ni) { ni.focus({ preventScroll: true }); ni.setSelectionRange(ni.value.length, ni.value.length); }
       set("focusName", "");
     }
   }
@@ -643,7 +686,7 @@
     var cur = compose();
     if (cur && cur.text && cur.text.trim() && c.kind !== "pin" && c.kind !== "section" && c.kind !== "page") return; // typed words are never lost
     c.text = cur ? cur.text : "";
-    set("compose", JSON.stringify(c)); set("selection", ""); set("open", ""); set("focusCompose", "1");
+    set("compose", JSON.stringify(c)); set("selection", ""); set("open", ""); set("recent", ""); set("focusCompose", "1");
     delete shown["compose:" + c.block]; delete shown["compose:panel"];
     render();
   }
@@ -680,22 +723,22 @@
     list.push(t);
     saveThreads(list);
     Object.keys(shown).forEach(function (k) { if (k.indexOf("compose:") === 0) delete shown[k]; });
-    set("compose", ""); set("open", "");
+    set("compose", ""); set("open", ""); set("recent", t.id); // the thread just sent stays in sight under its block on a narrow screen
     render();
   }
   function openThread(id) {
     var th = thread(id);
     if (DECK && th && th.block !== "slide-" + slide()) set("slide", String(th.block).replace("slide-", ""));
     delete typingReply[id];
-    set("open", id); set("react", ""); set("edit", ""); set("focusReply", "1"); render();
+    set("open", id); set("recent", ""); set("react", ""); set("edit", ""); set("focusReply", "1"); render();
     var t = thread(id), w = t && blockEl(t.block === "pin-spot" ? "path-heading" : t.block);
-    if (panelOpen() && w && w.scrollIntoView) w.scrollIntoView({ block: "center" });
+    if (panelOpen() && w && w.scrollIntoView && window.innerWidth > 720) { var b = w.getBoundingClientRect(); if (b.bottom < 0 || b.top > window.innerHeight) w.scrollIntoView({ block: "center", behavior: "smooth" }); }
   }
   function closeThread() {
     var id = get("open", "");
     set("open", ""); set("react", ""); set("edit", ""); render();
     var el = doc.querySelector('[data-thread="' + id + '"] [data-open]') || doc.querySelector('[data-open-thread="' + id + '"]') || doc.querySelector("[data-pin]");
-    if (el) el.focus();
+    if (el) el.focus({ preventScroll: true });
   }
   function resolve(id, reopen) {
     var el = doc.querySelector('[data-thread="' + id + '"]');
@@ -729,13 +772,13 @@
     var v = keep ? input.value.trim() : name();
     if (keep) set("name", v || DEFAULT_NAME);
     set("nameEditing", ""); render();
-    var row = doc.querySelector('[data-menu="name"]'); if (row && !row.closest("li").hidden && keep !== null) row.focus();
+    var row = doc.querySelector('[data-menu="name"]'); if (row && !row.closest("li").hidden && keep !== null) row.focus({ preventScroll: true });
   }
 
   // ---- what the pointer does
 
   report.addEventListener("mousemove", function (e) {
-    if (!mode()) return;
+    if (!mode() || (e.buttons & 1)) return; // dragging selects words; nothing is outlined meanwhile
     var w = e.target.closest ? e.target.closest(".ds-naming-bar[data-block]") : null;
     if (e.target.closest(".ds-naming-bar__bar")) return;
     var id = w ? w.getAttribute("data-block") : "";
@@ -743,22 +786,49 @@
   });
   report.addEventListener("mouseleave", function () { if (hoverBlock) { hoverBlock = ""; render(); } });
 
-  doc.addEventListener("mouseup", function () {
+  // Selecting words (a drag, a double or triple click, or a long press by touch) marks them and offers the comment
+  // icon; it never picks the block, and the click that ends a drag is not a click on the page.
+  var justSelected = false, lastPick = 0;
+  function takeSelection() {
     var s = window.getSelection();
-    if (!s || s.isCollapsed) return;
+    if (!s || s.isCollapsed || reselecting) return false;
     var text = s.toString().trim();
     var node = s.anchorNode && s.anchorNode.nodeType === 3 ? s.anchorNode.parentElement : s.anchorNode;
     var w = node && node.closest ? node.closest(".ds-naming-bar[data-block]") : null;
-    if (!w || !text || contentOf(w).getAttribute("data-original").indexOf(text) < 0) return;
-    s.removeAllRanges();
+    if (!text) return false;
+    var cur = selection();
+    if (cur && w && cur.block === w.getAttribute("data-block") && cur.quote === text) return false; // already marked
+    if (!w || contentOf(w).getAttribute("data-original").indexOf(text) < 0) return true; // across blocks: the browser's own selection, nothing offered
+    var c = compose(), ct = doc.querySelector("[data-compose-text]");
+    if (c && c.kind === "block" && !(ct && ct.value.trim()) && Date.now() - lastPick < 800) { // a double click's first click opened an empty box: it was a selection
+      set("compose", ""); Object.keys(shown).forEach(function (k) { if (k.indexOf("compose:") === 0) delete shown[k]; });
+    }
     set("selection", JSON.stringify({ block: w.getAttribute("data-block"), quote: text }));
     hoverBlock = "";
     render();
+    return true;
+  }
+  var upTimer = null;
+  doc.addEventListener("mousedown", function () { clearTimeout(upTimer); justSelected = false; }, true); // a new press starts a new gesture
+  doc.addEventListener("mouseup", function (e) {
+    if (e.target.closest && e.target.closest("[data-selection-icon], .ds-comment-card, .ds-popover-menu, .ds-comments-panel, .ds-dialog")) return;
+    var s = window.getSelection();
+    if (!s || s.isCollapsed || reselecting) return;
+    justSelected = true; // the click that follows this release is part of selecting
+    clearTimeout(upTimer); // after a double click the page is left as it is until it could still become a triple click
+    if (e.detail === 2) upTimer = setTimeout(takeSelection, 260); else takeSelection();
+  });
+  var selTimer = null;
+  doc.addEventListener("selectionchange", function () { // by touch, a long press selects words without a mouseup
+    if (!("ontouchstart" in window) || reselecting) return;
+    clearTimeout(selTimer);
+    selTimer = setTimeout(takeSelection, 400);
   });
 
   doc.addEventListener("click", function (e) {
     var t = e.target;
     if (t.closest("[data-gap]")) return; // the runtime says it is not designed
+    if (justSelected || (e.detail >= 2 && t.closest(".ds-naming-bar[data-block]"))) { justSelected = false; return; } // the click that ends selecting words, or a double or triple click (they select)
     var h;
     if (t.closest('[data-ref="menu-more"]')) { // the copy choices are folded each time the menu opens
       doc.querySelectorAll("[data-copy-choice]").forEach(function (li) { li.hidden = true; });
@@ -767,7 +837,7 @@
       return;
     }
     if (t.closest('[data-ref="comment-control"]')) { // one click starts commenting, another stops it
-      if (held) { held = false; return; } // a press-and-hold opened the menu instead
+      if (held) { held = false; e.preventDefault(); e.stopImmediatePropagation(); return; } // a press-and-hold opened the menu instead: the release must not close it
       closeMenu(); setMode(!mode()); return;
     }
     if (t.closest("[data-undo]")) { undo(); return; }
@@ -788,7 +858,7 @@
     if ((h = t.closest("[data-more]"))) {
       var kind = h.getAttribute("data-more"), tid = h.getAttribute("data-thread-id");
       if (kind === "copy") { copyThread(tid); }
-      else if (kind === "edit") { set("edit", tid); render(); var et = doc.querySelector("[data-edit-text]"); if (et) { et.focus(); et.setSelectionRange(et.value.length, et.value.length); } }
+      else if (kind === "edit") { set("edit", tid); render(); var et = doc.querySelector("[data-edit-text]"); if (et) { et.focus({ preventScroll: true }); et.setSelectionRange(et.value.length, et.value.length); } }
       else if (kind === "delete") { deleting = tid; dialog.setAttribute("data-for", tid); var th = thread(tid); var meta = doc.querySelector("[data-delete-meta]"); var n = th && th.replies ? th.replies.length : 0; meta.textContent = n ? "Its " + n + (n === 1 ? " reply goes" : " replies go") + " with it." : "It has no replies."; }
       return;
     }
@@ -825,11 +895,11 @@
     // the page itself
     if (mode()) {
       var w = t.closest(".ds-naming-bar[data-block]");
-      if (selection()) { set("selection", ""); render(); if (!w) return; }
+      if (selection()) { dropSelection(); set("selection", ""); render(); if (!w) return; }
       if (w) {
         e.preventDefault();
         if (e.altKey) startCompose({ block: DECK ? w.getAttribute("data-block") : "pin-spot", kind: "pin" });
-        else startCompose({ block: w.getAttribute("data-block"), kind: "block" });
+        else { lastPick = Date.now(); startCompose({ block: w.getAttribute("data-block"), kind: "block" }); }
         return;
       }
       var c = compose(), ct = doc.querySelector("[data-compose-text]");
@@ -847,7 +917,7 @@
   function focusMoreAfterDialog() {
     // the second question answered: focus goes back to the thread's More, whatever was decided
     var id = deleting || dialog.getAttribute("data-for") || "";
-    setTimeout(function () { var more = doc.querySelector('[data-thread="' + id + '"] button[aria-label="More"]'); if (more) more.focus(); }, settle() + 50); // after the dialog's own script has restored focus
+    setTimeout(function () { var more = doc.querySelector('[data-thread="' + id + '"] button[aria-label="More"]'); if (more) more.focus({ preventScroll: true }); }, settle() + 50); // after the dialog's own script has restored focus
   }
   function openPanel() {
     set("panel", "1"); set("forYou", ""); set("showResolved", ""); Object.keys(shown).forEach(function (k) { if (k.indexOf(":panel") > 0) delete shown[k]; });
@@ -855,7 +925,7 @@
   }
   function closePanel() {
     set("panel", ""); set("react", ""); set("edit", ""); render();
-    control.focus();
+    control.focus({ preventScroll: true });
   }
 
   control.addEventListener("pointerdown", function (e) {
@@ -864,6 +934,8 @@
     holdTimer = setTimeout(function () { held = true; openMenu(); }, 500);
   });
   ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) { control.addEventListener(ev, function () { clearTimeout(holdTimer); }); });
+  // the release after a hold is not a tap: no focus moves to the tag and no click closes the menu it opened
+  control.addEventListener("touchend", function (e) { if (held) { e.preventDefault(); held = false; } }, { passive: false });
 
   doc.addEventListener("input", function (e) {
     var ta = e.target.closest ? e.target.closest("[data-compose-text]") : null;
@@ -901,6 +973,7 @@
     if (e.key === "Enter" && e.target.closest && e.target.closest("[data-name-input]")) { e.preventDefault(); e.stopPropagation(); saveName(e.target, true); return; }
     if (e.key === "Enter" && !e.shiftKey && e.target.closest && e.target.closest("[data-compose-text]")) { e.preventDefault(); send(); return; }
     if (e.key === "Enter" && !e.shiftKey && e.target.closest && e.target.closest("[data-reply]")) { e.preventDefault(); sendReply(e.target.getAttribute("data-reply")); return; }
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("[data-open-thread]")) { e.preventDefault(); openThread(e.target.getAttribute("data-open-thread")); return; }
     if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("[data-open]")) { e.preventDefault(); openThread(e.target.closest("[data-thread]").getAttribute("data-thread")); return; }
     if (e.key === "Escape") {
       if (e.target.closest && e.target.closest("[data-name-input]")) { e.preventDefault(); e.stopPropagation(); saveName(e.target, false); return; }
@@ -912,7 +985,7 @@
       if (compose()) { discard("comment"); return; }
       if (get("open", "")) { closeThread(); return; }
       if (panelOpen()) { closePanel(); return; }
-      if (selection()) { set("selection", ""); render(); return; }
+      if (selection()) { dropSelection(); set("selection", ""); render(); return; }
       if (!blockedMessage.hidden) { leave(blockedMessage, function () { set("blockedText", ""); render(); }); return; }
       if (mode()) setMode(false);
     }
@@ -924,7 +997,7 @@
   var batching = false;
   function view(name) {
     batching = true;
-    var all = { threads: "[]", compose: "", open: "", selection: "", mode: "", hide: "", clipboardBlocked: "", blockedText: "", panel: "", forYou: "", showResolved: "", react: "", edit: "", undo: "", nameEditing: "", slide: "1", handoff: "", cut: "", hinted: "" };
+    var all = { recent: "", threads: "[]", compose: "", open: "", selection: "", mode: "", hide: "", clipboardBlocked: "", blockedText: "", panel: "", forYou: "", showResolved: "", react: "", edit: "", undo: "", nameEditing: "", slide: "1", handoff: "", cut: "", hinted: "" };
     typingReply = {};
     if (modeHint && !modeHint.hidden) modeHint.hidden = true;
     Object.keys(all).forEach(function (k) { set(k, all[k]); });

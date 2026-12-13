@@ -7,6 +7,8 @@ change the API and the stored comment format.
 
 ## [Unreleased]
 
+- The public design workspace and its prototype carry Pipeup 1.2.0 and the agents add-on locally, enabling invited signed reviews without a CDN connection.
+
 ## [1.2.0] - 2026-12-12
 
 ### Added
