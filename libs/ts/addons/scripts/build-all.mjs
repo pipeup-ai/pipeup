@@ -21,8 +21,10 @@ const BUDGETS = {
   updates: 4 * 1024,
   inbox: 8 * 1024,
   identity: 4 * 1024,
-  // Asks in the content, answered in place, and comments in place (docs/design/inline-comments.md).
-  inline: 6 * 1024,
+  // Asks in the content, answered in place, and comments in place (docs/design/inline-comments.md). Then 7 KB for
+  // the two looks, the hidden question line, a variable and a part for everything, and the ask's state on the
+  // author's element (+0.5 KB; docs/design/ask-looks.md).
+  inline: 7 * 1024,
 };
 const CORE = 67 * 1024;
 let over = false;

@@ -40,6 +40,29 @@
       <div data-pipeup-id="q-name" data-pipeup-ask="What should we call this feature?">
         <p>What should we call this feature?</p>
       </div>
+      <!-- The bare look: the author's words stay and are the question; the controls follow them. Needed, so a bar shows. -->
+      <p data-pipeup-id="FR-016">FR-016: An answer is one ordinary comment, signed by the reviewer.</p>
+      <div
+        data-pipeup-id="FR-016-agree"
+        data-pipeup-ask="Agree with FR-016?"
+        data-pipeup-ask-kind="agree"
+        data-pipeup-ask-look="bare"
+        data-pipeup-ask-needed
+      >
+        <p>Agree with FR-016?</p>
+      </div>
+      <!-- The box look with its question line hidden, and a grey accent. -->
+      <h3 data-pipeup-id="h-march">Should we launch in March?</h3>
+      <div
+        data-pipeup-id="q-march"
+        data-pipeup-ask="Should we launch in March?"
+        data-pipeup-ask-kind="choice"
+        data-pipeup-ask-options="Yes|No"
+        data-pipeup-ask-label="hidden"
+        style="--pipeup-ask-accent: #8a8a86"
+      >
+        <p>Should we launch in March?</p>
+      </div>
       <figure data-pipeup-id="home-hero" data-pipeup-inline>
         <p>The home page's hero, with one call to action.</p>
       </figure>

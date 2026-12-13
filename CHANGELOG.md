@@ -7,6 +7,13 @@ change the API and the stored comment format.
 
 ## [Unreleased]
 
+### Added
+
+- Inline add-on: asks take the page's look by attributes and CSS alone. Two looks (`data-pipeup-ask-look="box|bare"`), the question line hidden (`data-pipeup-ask-label="hidden"`), a variable for every visual decision and a part for every element (stable from 1.2), the ask's state on the author's element (`data-pipeup-ask-state`), and full-ink controls for a grey accent. `pipeup read` reports each ask's look (spec §11b, from Designup's feedback).
+
+### Changed
+
+- The inline add-on's size budget is 7 KB (from 6 KB) for the looks above (+0.5 KB).
 - The public design workspace and its prototype carry Pipeup 1.2.0 and the agents add-on locally, enabling invited signed reviews without a CDN connection.
 
 ## [1.2.0] - 2026-12-12

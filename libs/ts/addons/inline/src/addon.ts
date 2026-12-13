@@ -14,32 +14,45 @@ import {
 } from "./asks";
 import { version } from "../package.json"; // the add-on's own version, the package's
 
+/** The parts the page can style; an interface, kept from 1.2 on. */
+const PARTS = "ask,question,mark,controls,option,other,field,send,answered,said,change,remove,more,threads";
+/** Where the ask stands, on the author's element: needed, answered or open. */
+const STATE = "data-pipeup-ask-state";
+
 const CSS = `*{box-sizing:border-box}
 [hidden]{display:none!important}
 :host{--ac:var(--pipeup-ask-accent,var(--pu-accent,#534AB7));--cf:var(--pipeup-ask-font,var(--pu-font,system-ui,sans-serif))}
-.box{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:10px 0;padding:8px 12px;border-radius:var(--pipeup-ask-radius,8px);background:color-mix(in srgb,var(--ac) 7%,var(--pu-surface,#fff));font:13.5px/1.4 var(--cf);animation:in .26s var(--pu-ease)}
+.ask{--bg:var(--pipeup-ask-bg,color-mix(in srgb,var(--ac) 7%,var(--pu-surface,#fff)));--bb:var(--pipeup-ask-button-border,color-mix(in srgb,var(--ac) 28%,var(--pu-line)));--cb:var(--pipeup-ask-chosen-bg,var(--ac));--cc:var(--pipeup-ask-chosen-color,#fff);--fb:var(--pipeup-ask-field-border,color-mix(in srgb,var(--ac) 22%,var(--pu-line)));--nm:var(--pipeup-ask-needed-mark,var(--ac));--lk:var(--ac)}
+.ask.lite{--cc:var(--pipeup-ask-chosen-color,var(--pu-text))}
+.ask.ink{--bg:var(--pipeup-ask-bg,none);--bb:var(--pipeup-ask-button-border,var(--pu-text));--cb:var(--pipeup-ask-chosen-bg,var(--pu-text));--cc:var(--pipeup-ask-chosen-color,var(--pu-surface,#fff));--fb:var(--pipeup-ask-field-border,var(--pu-text));--nm:var(--pipeup-ask-needed-mark,var(--pu-text));--lk:var(--pu-text)}
+.ask{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:var(--pipeup-ask-gap,6px 12px);margin:10px 0;padding:var(--pipeup-ask-padding,8px 12px);border:var(--pipeup-ask-border,0);border-radius:var(--pipeup-ask-radius,8px);background:var(--bg);font:13.5px/1.4 var(--cf);animation:in .26s var(--pu-ease)}
+.ask.bare{margin:4px 0 10px;padding:var(--pipeup-ask-padding,0);border-radius:0;background:var(--pipeup-ask-bg,none)}
+.ask.needed::before{content:"";position:absolute;left:5px;top:8px;bottom:8px;width:3px;border-radius:2px;background:var(--nm)}
+.ask.bare.needed{padding-left:var(--pipeup-ask-padding,11px)}
+.ask.bare.needed::before{left:0;top:2px;bottom:2px}
 .inl{margin:6px 0 0}
-.q{display:flex;align-items:center;gap:8px;margin:0;min-width:0;font:600 var(--inl-size,15px)/1.35 var(--pipeup-ask-font,var(--inl-font,var(--cf)));color:var(--pu-text)}
-.q svg{flex:none;width:18px;height:18px;color:var(--ac)}
+.q{display:flex;align-items:center;gap:8px;margin:0;min-width:0;font:var(--pipeup-ask-question-weight,600) var(--pipeup-ask-question-size,var(--inl-size,15px))/1.35 var(--pipeup-ask-font,var(--inl-font,var(--cf)));color:var(--pipeup-ask-question-color,var(--pu-text))}
+.q svg{flex:none;width:18px;height:18px;color:var(--lk)}
+.bare .q svg{width:16px;height:16px}
 .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;flex:1 1 auto;min-width:0}
 .ctl.open{flex-basis:240px}
 .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .words{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-button{appearance:none;font:inherit;color:inherit;min-height:28px;padding:2px 12px;border:1px solid color-mix(in srgb,var(--ac) 28%,var(--pu-line));border-radius:var(--pipeup-ask-radius,999px);background:var(--pu-surface,#fff);cursor:pointer;transition:background-color .2s var(--pu-ease),border-color .2s var(--pu-ease),color .2s var(--pu-ease),opacity .2s var(--pu-ease)}
+button{appearance:none;font:inherit;color:inherit;min-height:var(--pipeup-ask-button-height,28px);padding:2px 12px;border:1px solid var(--bb);border-radius:var(--pipeup-ask-radius,999px);background:var(--pipeup-ask-button-bg,var(--pu-surface,#fff));cursor:pointer;transition:background-color .2s var(--pu-ease),border-color .2s var(--pu-ease),color .2s var(--pu-ease),opacity .2s var(--pu-ease)}
 button:hover{background:var(--pu-hover)}
-button[aria-pressed=true],button.go{background:var(--ac);border-color:var(--ac);color:#fff}
+button[aria-pressed=true],button.go{background:var(--cb);border-color:var(--cb);color:var(--cc)}
 button:disabled{opacity:.45;cursor:default}
-button.link{min-height:0;padding:2px 0;border:0;border-radius:0;background:none;color:var(--ac)}
+button.link{min-height:0;padding:2px 0;border:0;border-radius:0;background:none;color:var(--lk)}
 button.link:hover{text-decoration:underline;text-underline-offset:3px}
-button:focus-visible,.fld:focus-within{outline:2px solid var(--ac);outline-offset:2px}
-.fld{flex:1 1 220px;display:flex;align-items:center;gap:8px;min-width:0;padding:3px 3px 3px 10px;border:1px solid color-mix(in srgb,var(--ac) 22%,var(--pu-line));border-radius:var(--pipeup-ask-radius,6px);background:var(--pu-surface,#fff);box-shadow:inset 0 1px 2px rgb(0 0 0/.05);transition:border-color .2s var(--pu-ease)}
-.fld:hover,.fld:focus-within{border-color:var(--ac)}
+button:focus-visible,.fld:focus-within{outline:2px solid var(--lk);outline-offset:2px}
+.fld{flex:1 1 220px;display:flex;align-items:center;gap:8px;min-width:0;padding:3px 3px 3px 10px;border:1px solid var(--fb);border-radius:var(--pipeup-ask-radius,6px);background:var(--pipeup-ask-field-bg,var(--pu-surface,#fff));box-shadow:inset 0 1px 2px rgb(0 0 0/.05);transition:border-color .2s var(--pu-ease)}
+.fld:hover,.fld:focus-within{border-color:var(--lk)}
 textarea{flex:1;display:block;min-width:0;height:24px;max-height:120px;margin:0;padding:3px 0;border:0;outline:0;background:none;color:inherit;font:inherit;line-height:18px;resize:none;overflow-y:hidden}
 .fld button.go{flex:none;align-self:flex-end;min-height:24px;padding:0 10px;border-radius:var(--pipeup-ask-radius,4px);font-weight:600}
 .mine{margin:0;color:var(--pu-muted)}
 .mine b{color:var(--pu-text);font-weight:600}
 .more{flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px 10px;padding-left:26px;color:var(--pu-muted);font-size:13px}
-.inl .more{padding-left:0}
+.inl .more,.bare .more{padding-left:0}
 .note,.err{margin:0;color:var(--pu-muted)}
 .err{flex-basis:100%;color:#B3261E}
 .list{flex-basis:100%}
@@ -51,8 +64,8 @@ textarea{flex:1;display:block;min-width:0;height:24px;max-height:120px;margin:0;
 .re{margin-left:16px}
 .th .fld{margin-top:4px}
 @keyframes in{from{opacity:0;transform:translateY(3px)}}
-@media (pointer:coarse){button,.fld button.go{min-height:44px}button.link{min-height:44px}.fld{min-height:44px}}
-@media (prefers-reduced-motion:reduce){.box,.th{animation:none}button,.fld{transition:none}}`;
+@media (pointer:coarse){button,.fld button.go{min-height:var(--pipeup-ask-button-height,44px)}button.link{min-height:44px}.fld{min-height:44px}}
+@media (prefers-reduced-motion:reduce){.ask,.th{animation:none}button,.fld{transition:none}}`;
 
 /** A small element with text only: comment words never become markup. */
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -72,6 +85,7 @@ function mark(): SVGSVGElement {
   const svg = document.createElementNS(SVG, "svg");
   svg.setAttribute("viewBox", "0 0 20 20");
   svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("part", "mark");
   const bubble = "M4 3.5h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z";
   for (const [d, attrs] of [
     [bubble, { fill: "currentColor", opacity: ".16" }],
@@ -96,7 +110,7 @@ function field(label: string, ...after: HTMLElement[]): { fld: HTMLElement; area
     area.style.overflowY = area.scrollHeight > 120 ? "auto" : "hidden";
   };
   area.addEventListener("input", grow);
-  return { fld: el("div", { class: "fld" }, area, ...after), area };
+  return { fld: el("div", { class: "fld", part: "field" }, area, ...after), area };
 }
 
 const countReplies = (c: Comment): number =>
@@ -116,6 +130,8 @@ interface Spot {
   ask: Ask | null;
   render(): void;
   focus(): void;
+  /** Takes back what it set on the author's element. */
+  off(): void;
 }
 
 export function createAddon(): PipeupAddon {
@@ -188,6 +204,7 @@ export function createAddon(): PipeupAddon {
         offUi();
         row?.remove();
         offStyles();
+        for (const s of spots) s.off();
       };
     },
   };
@@ -207,18 +224,38 @@ function spot(host: AddonHost, at: Element, ask: Ask | null, shown: () => boolea
   const type = getComputedStyle(at);
   (root.host as HTMLElement).style.setProperty("--inl-font", type.fontFamily);
   (root.host as HTMLElement).style.setProperty("--inl-size", type.fontSize);
-  const box = el("div", ask ? { class: "box", role: "group", "aria-label": ask.question } : { class: "inl" });
-  const controls = el("div", { class: "ctl" });
+  // The page styles any part with ordinary CSS: pipeup-place::part(option) { … }.
+  (root.host as HTMLElement).setAttribute("exportparts", PARTS);
+  const box = el(
+    "div",
+    ask
+      ? { class: `ask ${ask.look}`, part: "ask", role: "group", "aria-label": ask.question }
+      : { class: "inl" },
+  );
+  const controls = el("div", { class: "ctl", part: "controls" });
   const summary = el("span", { class: "note" });
   const toggle = el("button", { type: "button", class: "link", "aria-expanded": "false" });
-  const more = el("div", { class: "more" }, summary, toggle);
-  const list = el("div", { class: "list" });
+  const more = el("div", { class: "more", part: "more" }, summary, toggle);
+  const list = el("div", { class: "list", part: "threads" });
   const err = el("p", { class: "err", role: "alert", hidden: "" });
-  if (ask) box.append(el("p", { class: "q" }, mark(), el("span", {}, ask.question)), controls);
+  // The question line is drawn in the box look unless hidden; the mark stays in every look, as the one constant sign.
+  if (ask)
+    box.append(
+      el(
+        "p",
+        { class: "q", part: "question" },
+        mark(),
+        ...(ask.look === "box" && ask.label ? [el("span", {}, ask.question)] : []),
+      ),
+      controls,
+    );
   box.append(more, list, err);
   root.append(box);
+  if (ask) readable(box);
 
   let open = false;
+  /** Turned off: a render that was in flight (an answer's post resolving) must not touch the page again. */
+  let dead = false;
   /** The reviewer is changing their answer (or has none yet). */
   let changing = false;
   /** What the controls were last drawn for, so words being written are never redrawn away. */
@@ -251,7 +288,7 @@ function spot(host: AddonHost, at: Element, ask: Ask | null, shown: () => boolea
 
   /** A field for words, with Send inside it (and, for an open ask being changed, Cancel); Enter sends, Shift+Enter starts a line. */
   function wordsBox(label: string, need: boolean, send: (words: string) => Promise<boolean>): HTMLElement[] {
-    const go = el("button", { type: "button", class: "go" }, "Send");
+    const go = el("button", { type: "button", class: "go", part: "send" }, "Send");
     const { fld, area } = field(label, go);
     const ready = () => (go.disabled = need && !area.value.trim());
     const submit = async () => {
@@ -294,13 +331,18 @@ function spot(host: AddonHost, at: Element, ask: Ask | null, shown: () => boolea
     const k = ask!;
     const words = el("div", { class: "words" });
     controls.className = k.kind === "open" ? "ctl open" : "ctl";
+    controls.setAttribute("part", "controls");
     if (k.kind === "open") {
       controls.replaceChildren(...wordsBox("Type your answer", true, (w) => answer("", w)));
       return;
     }
     const choices = [...k.options, ...(k.other ? [OTHER] : [])];
     const buttons = choices.map((c) => {
-      const b = el("button", { type: "button", "aria-pressed": "false" }, c);
+      const b = el(
+        "button",
+        { type: "button", "aria-pressed": "false", part: c === OTHER ? "option other" : "option" },
+        c,
+      );
       b.addEventListener("click", () => {
         // An option the author named is the answer itself; Agree, Needs change and Other ask for words first.
         if (k.kind === "choice" && c !== OTHER) return void answer(c, "");
@@ -322,21 +364,22 @@ function spot(host: AddonHost, at: Element, ask: Ask | null, shown: () => boolea
   }
 
   function drawAnswered(mine: Thread): void {
-    const change = el("button", { type: "button", class: "link" }, "Change");
+    const change = el("button", { type: "button", class: "link", part: "change" }, "Change");
     change.addEventListener("click", () => {
       changing = true;
       drawn = "";
       render();
       (controls.querySelector("button, textarea") as HTMLElement | null)?.focus();
     });
-    const remove = el("button", { type: "button", class: "link" }, "Remove");
+    const remove = el("button", { type: "button", class: "link", part: "remove" }, "Remove");
     // The answer as it is now: replies may have come since it was drawn.
     remove.addEventListener("click", () =>
       confirmRemove(tally(ask!, host.document.threads(), me, agents()).mine ?? mine),
     );
     controls.className = "ctl";
+    controls.setAttribute("part", "controls answered");
     controls.replaceChildren(
-      el("p", { class: "mine" }, "You said ", el("b", {}, mine.root.text.split("\n")[0]!)),
+      el("p", { class: "mine", part: "said" }, "You said ", el("b", {}, mine.root.text.split("\n")[0]!)),
       change,
       remove,
     );
@@ -438,10 +481,15 @@ function spot(host: AddonHost, at: Element, ask: Ask | null, shown: () => boolea
   }
 
   function render(): void {
+    if (dead) return;
     const threads = host.document.threads();
     const t = ask ? tally(ask, threads, me, agents()) : null;
     const mine = t?.mine ?? null;
     if (ask) {
+      // The page sees where the ask stands, on the author's own element (§11b), and Pipeup's own needed mark is a thin bar.
+      const state = mine ? "answered" : ask.needed ? "needed" : "open";
+      at.setAttribute(STATE, state);
+      box.classList.toggle("needed", state === "needed");
       const mode = mine && !changing ? `answered:${mine.root.text}:${mine.root.edited}` : "answering";
       if (mode !== drawn) {
         drawn = mode;
@@ -487,5 +535,27 @@ function spot(host: AddonHost, at: Element, ask: Ask | null, shown: () => boolea
     render,
     focus: () =>
       (root.querySelector("button, textarea") as HTMLElement | null)?.focus({ preventScroll: true }),
+    off: () => {
+      dead = true;
+      at.removeAttribute(STATE);
+    },
   };
+}
+
+/**
+ * Readable whatever the accent: a grey one (no colour to speak of) never greys the controls, which take the text
+ * colour instead, outlined and full-ink; a light one gets the text colour on its chosen button rather than white.
+ */
+function readable(box: HTMLElement): void {
+  const probe = el("i", { style: "color:var(--ac);display:none" });
+  box.append(probe);
+  const rgb =
+    getComputedStyle(probe)
+      .color.match(/\d+(?:\.\d+)?/g)
+      ?.map(Number) ?? [];
+  probe.remove();
+  if (rgb.length < 3) return;
+  const [r, g, b] = rgb as [number, number, number];
+  if (Math.max(r, g, b) - Math.min(r, g, b) < 16) box.classList.add("ink");
+  else if ((0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.6) box.classList.add("lite");
 }

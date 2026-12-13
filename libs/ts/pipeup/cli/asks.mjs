@@ -23,7 +23,7 @@ function attrs(tag) {
   return out;
 }
 
-/** The page's asks, in page order: { id, question, kind, options, other, needed }. */
+/** The page's asks, in page order: { id, question, kind, options, other, needed, look, label }. */
 export function asksIn(html) {
   const asks = [];
   for (const m of html.matchAll(/<[a-z][a-z0-9-]*\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi)) {
@@ -55,6 +55,8 @@ export function asksIn(html) {
       options,
       other: kind === "choice" && "data-pipeup-ask-other" in a,
       needed: "data-pipeup-ask-needed" in a,
+      look: a["data-pipeup-ask-look"] === "bare" ? "bare" : "box",
+      label: a["data-pipeup-ask-label"] !== "hidden",
     });
   }
   return asks;

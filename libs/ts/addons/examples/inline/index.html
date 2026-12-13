@@ -33,6 +33,20 @@
         font-size: 14px;
         color: #5f5e5a;
       }
+      /* Customizing asks: a variable, a part, and the page's own mark for a needed ask (README, "Customizing asks"). */
+      :root {
+        --pipeup-ask-button-bg: #f8f7f3;
+      }
+      pipeup-place::part(option) {
+        letter-spacing: 0.01em;
+      }
+      [data-pipeup-ask-look="bare"] {
+        --pipeup-ask-needed-mark: none; /* the page draws its own mark for a needed ask, below */
+      }
+      [data-pipeup-ask-look="bare"][data-pipeup-ask-state="needed"] {
+        border-left: 3px solid #534ab7;
+        padding-left: 12px;
+      }
     </style>
   </head>
   <body>
@@ -77,6 +91,37 @@
       <!-- An open ask: answered in words. -->
       <div data-pipeup-id="q-name" data-pipeup-ask="What would you call this feature?">
         <p>What would you call this feature? Comment on this with ⇧⌥C.</p>
+      </div>
+
+      <h2 data-pipeup-id="h-looks">Three looks</h2>
+      <p class="note" data-pipeup-id="p-looks">
+        The same ask three ways, by attributes alone: the box (above), the bare look, and the box with its
+        question line hidden. The page's CSS sets a variable and a part, and marks a needed ask from its
+        state.
+      </p>
+      <!-- Bare: the author's words stay and are the question; only the mark and the buttons follow them. -->
+      <p data-pipeup-id="FR-016">
+        <strong>FR-016.</strong> An answer is one ordinary comment, signed by the reviewer.
+      </p>
+      <div
+        data-pipeup-id="FR-016-agree"
+        data-pipeup-ask="Agree with FR-016?"
+        data-pipeup-ask-kind="agree"
+        data-pipeup-ask-look="bare"
+        data-pipeup-ask-needed
+      >
+        <p class="note">Agree with FR-016?</p>
+      </div>
+      <!-- Box, question hidden: the page sets the question in its own type. -->
+      <h3 data-pipeup-id="h-march">Should we launch in March?</h3>
+      <div
+        data-pipeup-id="q-march"
+        data-pipeup-ask="Should we launch in March?"
+        data-pipeup-ask-kind="choice"
+        data-pipeup-ask-options="Yes|No"
+        data-pipeup-ask-label="hidden"
+      >
+        <p>Should we launch in March? Comment on this with ⇧⌥C.</p>
       </div>
 
       <h2 data-pipeup-id="h-hero">The home page</h2>
