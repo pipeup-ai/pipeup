@@ -29,20 +29,55 @@
   function still() {
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) || doc.documentElement.getAttribute("data-motion") === "still";
   }
+  // Work that can wait (FR-543) runs when the browser is idle, or soon after where it cannot say.
+  var idle = window.requestIdleCallback ? function (f) { return window.requestIdleCallback(f, { timeout: 400 }); } : function (f) { return window.setTimeout(function () { f({ timeRemaining: function () { return 8; }, didTimeout: true }); }, 30); };
   var shell = !!window.daRuntime; // the review site's app.js already handles copying and its own pictures
 
   /* ---------------------------------------------------------------- stills and pictures */
 
-  function fitMocks() {
-    $$(".out-mock").forEach(function (m) {
-      var fit = m.querySelector(".out-mock__fit");
-      var frame = fit && fit.querySelector(".ds-frame, .out-slide--mini");
-      if (!fit || !frame) return;
-      var w = frame.offsetWidth || (frame.classList.contains("out-slide--mini") ? 1280 : 1440);
-      var k = m.clientWidth / w;
-      if (k > 0) fit.style.setProperty("--out-k", String(Math.round(k * 10000) / 10000));
-    });
+  // A still's scale is its own transform (FR-543), never an inherited variable: changing it restyles one element,
+  // not the thousands of the screen inside it.
+  function setK(fit, w, frame) {
+    var fw = frame.offsetWidth || (frame.classList.contains("out-slide--mini") ? 1280 : 1440);
+    var k = w / fw;
+    if (!(k > 0)) return null;
+    var t = "scale(" + Math.round(k * 10000) / 10000 + ")";
+    return fit.style.transform === t ? null : [fit, t];
   }
+  function parts(m) {
+    var fit = m.querySelector(".out-mock__fit");
+    var frame = fit && fit.querySelector(".ds-frame, .out-slide--mini");
+    return fit && frame ? [fit, frame] : null;
+  }
+  // Each still under root is scaled to its frame: every width is read first, then every scale written, so the
+  // browser lays the page out once, not once per still. Used to print, and where there is no ResizeObserver.
+  function fitMocks(root, thumbs) {
+    var todo = [];
+    $$(".out-mock", root).forEach(function (m) {
+      if (!thumbs && m.closest(".out-thumb")) return;
+      // Over the whole page, a deck's slides are left to fitSlide: only the current one has a size.
+      if (!root && deck && m.closest(".out-deck__viewport")) return;
+      var p = parts(m);
+      var w = p && m.clientWidth;
+      var t = w ? setK(p[0], w, p[1]) : null;
+      if (t) todo.push(t);
+    });
+    todo.forEach(function (t) { t[0].style.transform = t[1]; });
+  }
+  // With a ResizeObserver, a still is fitted whenever its box changes size, right after the browser's own layout:
+  // when its slide is shown, the window resizes, the deck goes full screen, or its thumbnail is drawn. Nothing is
+  // measured during a turn.
+  var mockSeen = window.ResizeObserver ? new window.ResizeObserver(function (entries) {
+    var todo = [];
+    entries.forEach(function (e) {
+      var w = e.contentRect && e.contentRect.width;
+      var p = w ? parts(e.target) : null;
+      var t = p ? setK(p[0], w, p[1]) : null;
+      if (t) todo.push(t);
+    });
+    todo.forEach(function (t) { t[0].style.transform = t[1]; });
+  }) : null;
+  function watchMocks(root) { if (mockSeen) $$(".out-mock", root).forEach(function (m) { mockSeen.observe(m); }); }
 
   function loadShots(root) {
     $$("[data-shot]", root).forEach(function (el) {
@@ -63,6 +98,21 @@
   var deck = doc.querySelector("[data-deck]");
   var slides = deck ? $$(".out-deck__viewport > .out-slide", deck) : [];
   var current = 0;
+  // A slide's own layout is 1280 pixels wide whatever the window, so its stills are fitted once, the first time it is
+  // shown (FR-543); a resize, full screen or presenting forgets that (a phone lays slides out at its own width).
+  var fitted = window.WeakSet ? new WeakSet() : null;
+  function fitSlide(sl) {
+    if (mockSeen || !sl || (fitted && fitted.has(sl))) return;
+    fitMocks(sl);
+    if (fitted) fitted.add(sl);
+  }
+  // The page's stills outside the slides (the document view, a screen's page) are fitted with the page.
+  function refit() {
+    if (mockSeen) return;
+    if (window.WeakSet) fitted = new WeakSet();
+    fitMocks();
+    fitSlide(slides[current]);
+  }
   // The deck's controls (the pager, the look menu, Present): in the page header on the site, so looked up in the page.
   function ctl(sel) { return doc.querySelector(sel); }
 
@@ -84,41 +134,63 @@
     if (P && typeof P.setViewState === "function") { try { P.setViewState(view); } catch (e) { /* never break the page */ } }
   }
 
-  function show(n, opts) {
-    if (!slides.length) return;
-    var to = Math.max(0, Math.min(slides.length - 1, n));
-    // From the first turn on, the slide that arrives fades in (outputs.css); the first one is simply there.
-    if (to !== current && slides[current] && slides[current].classList.contains("is-current")) deck.setAttribute("data-out-turned", "");
-    current = to;
-    slides.forEach(function (s, i) {
-      var on = i === current;
-      s.classList.toggle("is-current", on);
-      s.setAttribute("aria-hidden", on ? "false" : "true");
-    });
-    $$("[data-goto-slide]", deck).forEach(function (b) { b.setAttribute("aria-current", Number(b.getAttribute("data-goto-slide")) === current + 1 ? "true" : "false"); });
-    // The filmstrip keeps the current slide in view (FR-316): down the side on a wide screen, across under the slide
-    // on a phone; only the filmstrip scrolls, never the page, and it glides there (motion by default; at once under
-    // reduced motion or the still preset).
+  // The filmstrip keeps the current slide in view (FR-316): down the side on a wide screen, across under the slide
+  // on a phone; only the filmstrip scrolls, never the page, and it glides there (motion by default; at once under
+  // reduced motion or the still preset).
+  var follow = 0;
+  function followStrip() {
     var strip = deck.querySelector(".out-deck__list");
     var on = strip && strip.querySelector('[aria-current="true"]');
-    if (on) {
-      var sr = strip.getBoundingClientRect();
-      var br = on.getBoundingClientRect();
-      var dy = 0, dx = 0;
-      if (strip.scrollHeight > strip.clientHeight + 1) {
-        if (br.top < sr.top) dy = -(sr.top - br.top + 8);
-        else if (br.bottom > sr.bottom) dy = br.bottom - sr.bottom + 8;
-      }
-      if (strip.scrollWidth > strip.clientWidth + 1) {
-        if (br.left < sr.left) dx = -(sr.left - br.left + 8);
-        else if (br.right > sr.right) dx = br.right - sr.right + 8;
-      }
-      if (dx || dy) {
-        if (strip.scrollBy) strip.scrollBy({ top: dy, left: dx, behavior: still() ? "auto" : "smooth" });
-        else { strip.scrollTop += dy; strip.scrollLeft += dx; }
-      }
+    if (!on) return;
+    var sr = strip.getBoundingClientRect();
+    var br = on.getBoundingClientRect();
+    var dy = 0, dx = 0;
+    if (strip.scrollHeight > strip.clientHeight + 1) {
+      if (br.top < sr.top) dy = -(sr.top - br.top + 8);
+      else if (br.bottom > sr.bottom) dy = br.bottom - sr.bottom + 8;
     }
-    $$("[data-deck-count]").forEach(function (c) { c.textContent = (current + 1) + " / " + slides.length; });
+    if (strip.scrollWidth > strip.clientWidth + 1) {
+      if (br.left < sr.left) dx = -(sr.left - br.left + 8);
+      else if (br.right > sr.right) dx = br.right - sr.right + 8;
+    }
+    if (dx || dy) {
+      if (strip.scrollBy) strip.scrollBy({ top: dy, left: dx, behavior: still() ? "auto" : "smooth" });
+      else { strip.scrollTop += dy; strip.scrollLeft += dx; }
+    }
+  }
+
+  // The specification's review (FR-254, FR-360): with Only what changed on, turning skips the slides nothing changed on.
+  var onlyChanged = false, onShow = null, marked = false;
+  function show(n, opts) {
+    if (!slides.length) return;
+    if (onlyChanged) {
+      var dir = n >= current ? 1 : -1, t = n;
+      while (t >= 0 && t < slides.length && t !== 0 && !slides[t].hasAttribute("data-changed")) t += dir;
+      if (t < 0 || t >= slides.length) return;
+      n = t;
+    }
+    var to = Math.max(0, Math.min(slides.length - 1, n));
+    // From the first turn on, the slide that arrives fades in (outputs.css); the first one is simply there.
+    if (to !== current && slides[current] && slides[current].classList.contains("is-current") && !deck.hasAttribute("data-out-turned")) deck.setAttribute("data-out-turned", "");
+    // FR-543: a turn changes only the slide leaving and the one arriving (and their thumbnails), so the browser
+    // restyles two slides, not the deck; the first show (and after print) sets every one.
+    var from = current;
+    current = to;
+    if (!marked) {
+      slides.forEach(function (s, i) { var on = i === current; s.classList.toggle("is-current", on); s.setAttribute("aria-hidden", on ? "false" : "true"); });
+      $$("[data-goto-slide]", deck).forEach(function (b) { b.setAttribute("aria-current", Number(b.getAttribute("data-goto-slide")) === current + 1 ? "true" : "false"); });
+      marked = true;
+    } else if (from !== current) {
+      [[from, false], [current, true]].forEach(function (p) {
+        var s = slides[p[0]];
+        if (s) { s.classList.toggle("is-current", p[1]); s.setAttribute("aria-hidden", p[1] ? "false" : "true"); }
+        $$('[data-goto-slide="' + (p[0] + 1) + '"]', deck).forEach(function (b) { b.setAttribute("aria-current", p[1] ? "true" : "false"); });
+      });
+    }
+    // Measured in the next frame (FR-543), where the browser lays the arriving slide out anyway, so a turn itself
+    // never waits for layout; quick turns share one frame.
+    window.cancelAnimationFrame(follow);
+    follow = window.requestAnimationFrame(followStrip);    $$("[data-deck-count]").forEach(function (c) { c.textContent = (current + 1) + " / " + slides.length; });
     var prev = ctl('[data-deck-act="prev"]');
     var next = ctl('[data-deck-act="next"]');
     if (prev) prev.disabled = current === 0;
@@ -129,8 +201,9 @@
     var live = doc.querySelector("[data-deck-live]");
     if (live) live.textContent = "Slide " + (current + 1) + " of " + slides.length + ": " + (slides[current].getAttribute("data-title") || "");
     showNotes();
-    fitMocks();
+    fitSlide(slides[current]);
     report();
+    if (onShow) onShow(slides[current]);
   }
 
   /* ---------------------------------------------------------------- the deck's own theme */
@@ -158,24 +231,63 @@
     var sel = ctl("[data-deck-palette-select]");
     var opt = sel && sel.options[sel.selectedIndex];
     lab.textContent = (theme.mode === "dark" ? "Dark" : "Light") + " · " + (opt ? opt.textContent : theme.palette) + (notesOn ? " · Notes" : "");
+    // In the site's toolbar the menu is an icon: the look in use is its tooltip (FR-521).
+    var trig = lab.closest && lab.closest("summary");
+    if (trig && trig.hasAttribute("data-tip")) trig.setAttribute("data-tip", lab.textContent);
   }
 
   /* The filmstrip (FR-316): each slide's thumbnail is the slide itself, copied without its ids and comment anchors,
      inert and hidden from screen readers (the button names the slide), and drawn again when the theme changes. */
   var STRIP = ["id", "data-pipeup-id", "data-pipeup-label", "data-source", "tabindex", "aria-describedby", "aria-labelledby", "aria-controls"];
+  // FR-543: a thumbnail is drawn when it comes within a screen of view, never all at once; a theme change raises the
+  // generation, so the ones in view are drawn again at once and the rest when they are next seen.
+  var thumbGen = 0, thumbSeen = null, thumbQueue = [], thumbTimer = 0;
+  // Thumbnails are copied when the browser is idle, a few at a time, so a turn never waits for one (a slide of a
+  // screen can hold thousands of elements).
+  function queueThumb(b) {
+    if (thumbQueue.indexOf(b) < 0) thumbQueue.push(b);
+    if (!thumbTimer) thumbTimer = idle(drainThumbs);
+  }
+  function drainThumbs(dl) {
+    thumbTimer = 0;
+    var t0 = Date.now();
+    while (thumbQueue.length && (dl.timeRemaining() > 4 || (dl.didTimeout && Date.now() - t0 < 12))) drawThumb(thumbQueue.shift());
+    if (thumbQueue.length) thumbTimer = idle(drainThumbs);
+  }
+  function drawThumb(b) {
+    var box = b.querySelector(".out-thumb");
+    var slide = slides[Number(b.getAttribute("data-goto-slide")) - 1];
+    if (!box || !slide || box.getAttribute("data-gen") === String(thumbGen)) return;
+    var c = slide.cloneNode(true);
+    c.classList.remove("is-current");
+    [c].concat($$("*", c)).forEach(function (n) { STRIP.forEach(function (a) { n.removeAttribute(a); }); });
+    c.setAttribute("inert", "");
+    box.textContent = "";
+    box.appendChild(c);
+    box.setAttribute("data-gen", String(thumbGen));
+    if (mockSeen) watchMocks(box); else fitMocks(box, true);
+  }
+  function inView(b, strip) {
+    if (!strip) return true;
+    var r = strip.getBoundingClientRect(), br = b.getBoundingClientRect();
+    return br.right > r.left - r.width && br.left < r.right + r.width && br.bottom > r.top - r.height && br.top < r.bottom + r.height;
+  }
   function drawThumbs() {
     if (!deck) return;
-    $$("[data-goto-slide]", deck).forEach(function (b) {
-      var box = b.querySelector(".out-thumb");
-      var slide = slides[Number(b.getAttribute("data-goto-slide")) - 1];
-      if (!box || !slide) return;
-      var c = slide.cloneNode(true);
-      c.classList.remove("is-current");
-      [c].concat($$("*", c)).forEach(function (n) { STRIP.forEach(function (a) { n.removeAttribute(a); }); });
-      c.setAttribute("inert", "");
-      box.textContent = "";
-      box.appendChild(c);
-    });
+    thumbGen++;
+    var buttons = $$("[data-goto-slide]", deck);
+    var strip = deck.querySelector(".out-deck__list");
+    if (!window.IntersectionObserver) { buttons.forEach(drawThumb); return; }
+    if (!thumbSeen) {
+      thumbSeen = new window.IntersectionObserver(function (entries) {
+        entries.forEach(function (e) { if (e.isIntersecting) queueThumb(e.target); });
+      }, { root: strip, rootMargin: "100%" });
+      buttons.forEach(function (b) { thumbSeen.observe(b); });
+      return;
+    }
+    // Already watched: the ones in view now are drawn again at once; the others as they come into view.
+    buttons.forEach(function (b) { if (inView(b, strip)) queueThumb(b); });
+    buttons.forEach(function (b) { thumbSeen.unobserve(b); thumbSeen.observe(b); });
   }
 
   var notesOn = false;
@@ -208,9 +320,19 @@
 
   function stage() { return deck && deck.querySelector("[data-deck-stage]"); }
 
+  /** Inside a shared briefing's section (FR-405): the briefing's own full stage, with its header kept, or null. */
+  var briefing = (function () { try { return window.self !== window.top && window.parent.DAReviewShare && window.parent.DAReviewShare.stage; } catch (e) { return null; } })();
+  function presentIn(on) {
+    doc.documentElement.classList.toggle("out-presenting", on);
+    var b = ctl('[data-deck-act="present"]');
+    if (b) b.setAttribute("aria-pressed", on ? "true" : "false");
+    scale(); refit();
+    if (on) { var st = stage(); if (st) st.focus(); }
+  }
   function present() {
     var st = stage();
     if (!st) return;
+    if (briefing) { var on = !doc.documentElement.classList.contains("out-presenting"); briefing(on); presentIn(on); return; }
     if (doc.fullscreenElement) { doc.exitFullscreen(); return; }
     if (st.requestFullscreen) st.requestFullscreen().then(function () { st.focus(); }, function () { /* refused: stay in the page */ });
   }
@@ -250,16 +372,72 @@
       else if (k === "End") { e.preventDefault(); show(slides.length - 1); }
       else if (k === "f" || k === "F") { e.preventDefault(); present(); }
       else if (k === "n" || k === "N") { e.preventDefault(); toggleNotes(); }
+      else if (k === "Escape" && doc.documentElement.classList.contains("out-presenting")) { e.preventDefault(); briefing(false); presentIn(false); }
+      else if (k === "Escape" && !doc.fullscreenElement) { var cl = ctl("[data-spec-close]"); if (cl) { e.preventDefault(); window.location.href = cl.getAttribute("href"); } }
     });
-    doc.addEventListener("fullscreenchange", function () { scale(); fitMocks(); var b = ctl('[data-deck-act="present"]'); if (b) b.setAttribute("aria-pressed", doc.fullscreenElement ? "true" : "false"); });
+    window.addEventListener("da-stage", function (e) { if (!e.detail && doc.documentElement.classList.contains("out-presenting")) presentIn(false); });
+    doc.addEventListener("fullscreenchange", function () { scale(); refit(); var b = ctl('[data-deck-act="present"]'); if (b) b.setAttribute("aria-pressed", doc.fullscreenElement ? "true" : "false"); });
     window.addEventListener("hashchange", function () { var n = fromHash(); if (n !== null && n !== current) show(n, { hash: false }); });
-    window.addEventListener("beforeprint", function () { slides.forEach(function (s) { s.classList.add("is-current"); }); fitMocks(); });
-    window.addEventListener("afterprint", function () { show(current, { hash: false }); });
+    window.addEventListener("beforeprint", function () { slides.forEach(function (s) { s.classList.add("is-current"); }); fitMocks(deck.querySelector(".out-deck__viewport")); if (window.WeakSet) fitted = new WeakSet(); });
+    window.addEventListener("afterprint", function () { marked = false; show(current, { hash: false }); });
     // The review site's app.js asks a document page for its view (comments) and to go back to one (onReveal).
     window.daPageView = {
       state: function () { var s = slides[current]; return { deck: String(current + 1), label: "Slide " + (current + 1) + " · " + (s && s.getAttribute("data-title") || "") }; },
       reveal: function (v) { var n = v && Number(v.deck); if (n) show(n - 1); }
     };
+    // The specification's review (FR-254, FR-360): each slide names the versions of what it shows. A slide whose
+    // requirements or criteria changed since this reader last read it is marked Changed, in the filmstrip too; Only
+    // what changed turns through those alone; and the bar counts the requirements answered. Reading a slide records it.
+    var onlyBox = ctl("[data-spec-only-changed]");
+    if (onlyBox && deck.querySelector(".out-slide[data-versions]")) {
+      var seenKey = "da-spec-seen:" + String(doc.documentElement.getAttribute("data-pipeup-doc") || "spec").split(":")[0];
+      var seen = {};
+      try { seen = JSON.parse(window.localStorage.getItem(seenKey) || "{}") || {}; } catch (e) { seen = {}; }
+      var firstVisit = !Object.keys(seen).length;
+      var pairs = function (s) { return String(s.getAttribute("data-versions") || "").split(" ").filter(Boolean).map(function (p) { return p.split("="); }); };
+      var nChanged = 0;
+      slides.forEach(function (s, i) {
+        if (firstVisit || !pairs(s).some(function (kv) { return seen[kv[0]] !== kv[1]; })) return;
+        s.setAttribute("data-changed", ""); nChanged++;
+        var b = deck.querySelector('[data-goto-slide="' + (i + 1) + '"]');
+        if (b) b.parentNode.setAttribute("data-changed", "");
+      });
+      // The requirements this reader has read, for the Workspace's count of what they have seen (FR-365).
+      var reqKey = "da-seen-reqs:" + (function () { try { var sc = doc.querySelector('script[src*="assets/app.js"]'); return sc ? new URL("../", sc.src).href : ""; } catch (e) { return ""; } })();
+      onShow = function (s) {
+        var read = {}; try { read = JSON.parse(window.localStorage.getItem(reqKey) || "{}") || {}; } catch (e) { read = {}; }
+        pairs(s).forEach(function (kv) { if (/^FR-/.test(kv[0])) read[kv[0]] = 1; });
+        try { window.localStorage.setItem(reqKey, JSON.stringify(read)); } catch (e) { /* kept for this visit only */ }
+        pairs(s).forEach(function (kv) { seen[kv[0]] = kv[1]; });
+        try { window.localStorage.setItem(seenKey, JSON.stringify(seen)); } catch (e) { /* kept for this visit only */ }
+      };
+      // The first visit takes the whole specification as read: after it, only what changed (or was added) is marked.
+      if (firstVisit) slides.forEach(function (s) { pairs(s).forEach(function (kv) { seen[kv[0]] = kv[1]; }); });
+      onShow(slides[current]);
+      var lab = onlyBox.closest("label");
+      if (!nChanged) { onlyBox.disabled = true; if (lab) lab.setAttribute("data-tip", firstVisit ? "Nothing to compare yet: this is your first read" : "Nothing changed since you last read it"); }
+      onlyBox.addEventListener("change", function () {
+        onlyChanged = onlyBox.checked;
+        deck.toggleAttribute("data-only-changed", onlyChanged);
+        // the arrows keep turning slides after the box is ticked
+        onlyBox.blur();
+        if (onlyChanged && current !== 0 && !slides[current].hasAttribute("data-changed")) show(current + 1);
+      });
+      var progress = ctl("[data-spec-progress]");
+      var asks = $$(".out-slide .reqask[data-pipeup-id]", deck).map(function (a) { return a.getAttribute("data-pipeup-id"); });
+      var countAnswers = function () {
+        var P = window.Pipeup;
+        if (!progress || !P || typeof P.comments !== "function") return;
+        Promise.resolve(P.comments()).then(function (v) {
+          var on = {};
+          ((v && v.threads) || []).forEach(function (t) { if (t && t.element) on[t.element] = true; });
+          var n = asks.filter(function (id) { return on[id]; }).length;
+          sayProgress(n);
+        }).catch(function () { /* the count waits for Pipeup */ });
+      };
+      function sayProgress(n) { var w = n + " of " + asks.length + " requirements answered"; progress.textContent = n + "/" + asks.length; progress.setAttribute("data-tip", w); progress.setAttribute("aria-label", w); }
+      if (progress && asks.length) { sayProgress(0); window.setTimeout(countAnswers, 1200); window.setInterval(countAnswers, 4000); }
+    }
     var pick = ctl("[data-deck-palette-select]");
     if (pick) pick.addEventListener("change", function () { theme.palette = pick.value; applyTheme(true); });
     readTheme();
@@ -313,12 +491,14 @@
   }
 
   if (!shell) loadShots(doc);
-  fitMocks();
+  watchMocks(doc);
+  refit();
   scale();
-  window.addEventListener("resize", function () { scale(); fitMocks(); });
+  var resizing = 0;
+  window.addEventListener("resize", function () { scale(); window.cancelAnimationFrame(resizing); resizing = window.requestAnimationFrame(refit); });
   // The slide is fitted to its stage (FR-316), whose size changes with the window and with the notes under it.
   var vpNode = deck && deck.querySelector(".out-deck__viewport");
   if (vpNode && window.ResizeObserver) new window.ResizeObserver(function () { scale(); }).observe(vpNode);
   if (doc.readyState === "complete") hookPipeup(); else window.addEventListener("load", hookPipeup, { once: true });
-  if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(function () { fitMocks(); scale(); drawThumbs(); });
+  if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(function () { scale(); refit(); });
 })();

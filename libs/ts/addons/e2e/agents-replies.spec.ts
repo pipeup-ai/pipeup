@@ -15,7 +15,7 @@ const DOC = 'data-pipeup-doc="aGeNtFiXtUrE0001:DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD
 const html = (agents = "") => `<!doctype html>
 <html lang="en" ${DOC}${agents ? ` data-pipeup-agents="${agents}"` : ""}>
 <head><meta charset="utf-8"><title>Brief</title></head>
-<body><main><p id="p1">The plan promises a 20% lift in the first quarter.</p></main>
+<body><main><p id="p1" data-pipeup-id="plan">The plan promises a 20% lift in the first quarter.</p></main>
 <script src="${dist}"></script><script src="${agentsJs}"></script></body></html>`;
 
 async function setup() {
@@ -269,4 +269,90 @@ test("an answer with no replies block adds nothing and offers to ask again", asy
   await expect(page.getByRole("button", { name: "Add replies" })).toBeDisabled();
   await page.getByRole("button", { name: "Copy that request" }).click();
   expect((await page.evaluate(() => (window as any).__copied as string[]))[0]).toContain("```pipeup-replies");
+});
+
+test("invited agent starts anchored threads, owner answers and resolves, agent marks addressed", async ({
+  page,
+}) => {
+  const { file, pipeup, key } = await setup();
+  await expect(
+    pipeup("comment", "--page", file, "--anchor", "plan", "Is this supported by research?"),
+  ).rejects.toThrow(/does not list/);
+  await writeFile(file, html(key));
+  await pipeup(
+    "comment",
+    "--page",
+    file,
+    "--anchor",
+    "plan",
+    "Is this supported by research?",
+    "--quote",
+    "20% lift",
+  );
+  await pipeup("comment", "--page", file, "--anchor", "plan", "Which quarter is meant?");
+  const sidecar = file.replace(/html$/, "replies.js");
+  const original = await readFile(sidecar, "utf8");
+  await expect(pipeup("comment", "--page", file, "--anchor", "missing", "No place")).rejects.toThrow(
+    /no block/,
+  );
+  await expect(
+    pipeup("comment", "--page", file, "--anchor", "plan", "Wrong quote", "--quote", "absent words"),
+  ).rejects.toThrow(/quoted words/);
+  expect(await readFile(sidecar, "utf8")).toBe(original);
+  const read = JSON.parse((await pipeup("read", file, "--json", "--no-share")).stdout);
+  expect(read.threads).toHaveLength(2);
+  const [first, second] = read.threads;
+  expect(first.comments[0]).toMatchObject({ agent: true, text: "Is this supported by research?" });
+  expect(first.id).toMatch(/^[A-Za-z0-9_-]{43}$/);
+  await page.goto(`file://${file}`);
+  await expect
+    .poll(async () => (await page.evaluate(() => (window as any).Pipeup.comments())).threads.length)
+    .toBe(2);
+  const state = await page.evaluate(async (id) => {
+    const pu = await (window as any).Pipeup.mount();
+    await pu.document.reply(id, "Please cite the baseline.");
+    await pu.document.resolve(id);
+    const resolved = pu.document.threads().find((t: any) => t.id === id).resolved;
+    await pu.document.reopen(id);
+    await pu.document.resolve(id);
+    return resolved;
+  }, first.id);
+  expect(state).toBe(true);
+  await pipeup(
+    "reply",
+    "--page",
+    file,
+    "--thread",
+    second.id,
+    "Named Q1.",
+    "--addressed",
+    "Quarter clarified",
+  );
+  await expect
+    .poll(
+      async () =>
+        (await page.evaluate(() => (window as any).Pipeup.comments({ all: true }))).threads.find(
+          (t: any) => t.id === second.id,
+        )?.state,
+    )
+    .toBe("addressed");
+  await page.reload();
+  await expect
+    .poll(
+      async () =>
+        (await page.evaluate(() => (window as any).Pipeup.comments({ all: true }))).threads.find(
+          (t: any) => t.id === first.id,
+        )?.state,
+    )
+    .toBe("resolved");
+  await writeFile(file, html("A".repeat(43)));
+  const fresh = await page.context().browser()!.newContext();
+  const other = await fresh.newPage();
+  await other.goto(`file://${file}`);
+  await expect(other.locator(".launch .mode")).toBeVisible();
+  expect((await other.evaluate(() => (window as any).Pipeup.comments())).threads).toHaveLength(0);
+  await openMenu(other);
+  await other.getByRole("menuitem", { name: /All comments/ }).click();
+  await expect(other.locator(".ag")).toContainText("from other writers ignored");
+  await fresh.close();
 });

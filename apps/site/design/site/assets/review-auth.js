@@ -21,7 +21,8 @@
     function recovery() { return service === location.origin && new URL(location.href).searchParams.get('recovery') === '1'; }
     function state() { return { user: user, owner: owner, error: error, config: config, loading: loading }; }
     function emit() { listeners.forEach(function (fn) { fn(state()); }); }
-    function problem(e) { error = e.message || 'Sign-in is unavailable. Your draft is kept.'; emit(); }
+    // One plain line, never a browser's raw network error (FR-358).
+    function problem(e) { var m = e && e.message || ''; error = !m || /fetch|network|load failed/i.test(m) ? 'Sign-in isn\u2019t available right now. Your draft is kept.' : m; emit(); }
     async function token() { if (!client) return ''; var result = await client.auth.getSession(); if (result.error) throw result.error; return result.data.session ? result.data.session.access_token : ''; }
     async function raw(path, options) {
       var headers = new Headers(options && options.headers), value = recovery() ? '' : await token();
@@ -66,8 +67,7 @@
         if (user) { var line = node('p', 'Signed in as ' + (user.name || user.email)); line.append(' ', node('small', 'Verified account')); host.append(line); var out = node('button', 'Sign out'); out.type = 'button'; out.onclick = signOut; host.append(out); }
         else if (loading) host.append(node('p', 'Loading sign-in…'));
         else {
-          host.append(node('p', 'Sign in to submit a review. Your feedback goes privately to the design owner.'));
-          var choices = node('div'); choices.className = 'du-review-actions';
+          var choices = node('div'); choices.className = 'du-review-signin'; if ((config.providers || []).length) choices.append(node('span', 'Sign in to submit'));
           (config.providers || []).forEach(function (provider) { var button = node('button', 'Continue with ' + provider.name); button.type = 'button'; button.onclick = function () { signIn(provider.id); }; choices.append(button); }); host.append(choices);
           if (config.email) {
             var details = node('details'), summary = node('summary', 'Sign in with email'), label = node('label', 'Email address'), input = node('input'), send = node('button', 'Send sign-in link'); input.type = 'email'; input.autocomplete = 'email'; input.required = true; label.append(input); send.type = 'button';
@@ -76,7 +76,7 @@
               catch (e) { error = e.message; } finally { send.disabled = false; emit(); }
             }; details.append(summary, label, send); host.append(details);
           }
-          if (!config.configured) host.append(node('small', 'Sign-in is temporarily unavailable. Your draft is kept.'));
+          if (!config.configured && !error) host.append(node('small', 'Sign-in isn\u2019t available right now. Your draft is kept.'));
         }
         if (error) { var message = node('p', error); message.setAttribute('role', 'status'); host.append(message); }
         if (changed) changed(state());

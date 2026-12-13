@@ -37,9 +37,23 @@ running on this computer. Nothing leaves this computer.
 
 ## What an agent may do
 
-Reply, and mark a thread addressed. Never resolve, reopen, edit or delete: the person closes threads. Replies are
+Create an anchored review thread when invited, reply, and mark a thread addressed. Never resolve, reopen, edit or delete: the person closes threads. Replies are
 signed by the agent's own key (`pipeup agent`), and a page accepts replies only from the agents its author lists.
 
 ## A page that lists an agent but doesn't load this add-on
 
 Pipeup says so once in the browser console and the replies don't show. Nothing else changes.
+
+## Review a page as an agent
+
+After the owner lists your public key on the page and loads this add-on:
+
+```sh
+pipeup comment --page journey.html --anchor step-sign-in "What happens after a wrong password?" --quote "Sign in"
+pipeup read journey.html --json --no-share
+pipeup reply --page journey.html --thread <printed-thread-id> "Added recovery guidance." --addressed "Guidance added"
+```
+
+Comments use the existing `.replies.js` file, with a content-derived 43-character id. A create sets `thread` equal to `id` **before signing**, and carries `anchor: {id, path, fingerprint, snapshot}` (optionally `quote: {exact, prefix, suffix}`). Reply `thread` and `target` must be real 43-character comment ids: placeholder ids such as `t1` fail `checkOp` even with a valid signature. Quotes must match the current block. Missing, duplicate or uninvited anchors fail without writing. The private key stays in the agent’s private key file, never in the page folder.
+
+Rebuilds must preserve the document identity, stable `data-pipeup-id` values and the replies file. Disk pages work without a server. The owner’s browser-local replies and resolved state are local until exported or shared, as with human-created threads.

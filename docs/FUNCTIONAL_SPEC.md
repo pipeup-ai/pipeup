@@ -1538,6 +1538,11 @@ an agent on the same computer is a later step and is not part of this one.)
   check at once. It makes no network request to do so when opened from a file on the person's computer, and when served
   from a website it reads only a file on that same site.
 
+**Agent reviews**
+- An author can invite an agent by listing its public key on selected pages. With the agents add-on, that agent can create an open thread anchored to a stable block id, with quoted words and a snapshot, using the replies file. Unlisted writers and forbidden operations are ignored and counted. No sign-in or server is needed.
+- `pipeup comment --page <page.html> --anchor <data-pipeup-id> "<words>"` creates a signed thread. It refuses an unlisted key, missing or ambiguous anchor, or invalid comment before writing anything. It prints the new thread id for replies. Private keys remain outside the page folder.
+- The person can reply, resolve and reopen these threads as usual; the agent can reply and mark addressed. Reading and copying comments include agent-created threads and their ids.
+
 **Addressed, and who closes**
 - **Addressed** is not resolved. A thread an agent says is addressed shows that plainly, with the note,
   and stays open until a person resolves it. A person can reopen it, and say what is still wrong.
@@ -1694,7 +1699,7 @@ longer downloads them. Everything §15b and §15c say about what a person sees a
   reply keeps the AI marking (§10), whichever add-on or file the reply came from.
 
 **What the add-on does**
-- Reads the replies file (§15b), keeps only replies from the agents the author listed, and says how many it ignored.
+- Reads the replies file (§15b), keeps only creates, replies, addressed notes and reactions from the agents the author listed, and says how many it ignored.
 - Adds the line about the agent to the menu, the sentence and **Check for replies** to All comments, and **Copy for
   my agent** and **Paste my agent's replies** to the menu (§15b).
 - Reads replies the person pastes from an agent (§15b). Pasting sends nothing anywhere.
@@ -2146,3 +2151,4 @@ and the newcomer passes needed; the maintainer allowed up to 70 KB).
 - 2026-11-25 — Freshness pass, with the maintainer: promises with no plan behind them are out (verified people, mentions by webhook or mail service, the author's relay with rooms and invites, a version lookup in the check); §13 says no relay is planned; §17 and §19 say less. `pipeup watch` no longer tells 0.6 pages apart (§15c).
 - 2026-12-01 — §11b, from Designup's feedback (docs/feedback/inline-asks-customization.md): an ask has two looks, box (today's) and bare (`data-pipeup-ask-look`), its question line can be hidden (`data-pipeup-ask-label="hidden"`), every visual decision has a named style and every element a named part, stable from 1.2; Pipeup sets `data-pipeup-ask-state` (needed, answered, open) on the author's element; a grey accent never greys the controls; the mark stays in both looks. Visual spec design/ask-looks.html; note design/ask-looks.md. §18 names it as 1.2. Not built.
 - 2026-12-12 — §11b built in the inline add-on (+0.5 KB; its budget goes from 6 to 7 KB): the two looks, the hidden question line, a variable for every visual decision and a part for every element, `data-pipeup-ask-state` on the author's element, full-ink controls for a grey accent; `pipeup read` reports each ask's look. Parts are styled on the `pipeup-place` element the add-on draws in. Pipeup's one page rule leaves the bare look's content visible.
+- 2026-12-12 — Owner requested agent-created review threads: explicit page invitations, signed creates in the replies file, stable anchors, no sign-in, owner resolves (§15b).

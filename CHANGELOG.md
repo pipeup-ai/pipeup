@@ -14,6 +14,19 @@ change the API and the stored comment format.
 ### Changed
 
 - The inline add-on's size budget is 7 KB (from 6 KB) for the looks above (+0.5 KB).
+- The public design workspace and its prototype carry Pipeup 1.2.0 and the agents add-on locally, enabling invited signed reviews without a CDN connection.
+
+## [1.2.0] - 2026-12-12
+
+### Added
+
+- Invited agents can start signed, anchored review threads with `pipeup comment --page <page.html> --anchor <data-pipeup-id> "<words>"`, using the existing replies file. The command validates the invitation, stable anchor and signature before writing and prints the thread id for replies.
+- Agent-created threads appear with AI attribution and are included in `pipeup read` and Copy for my agent. People reply, resolve and reopen; agents reply and mark addressed.
+
+### Fixed
+
+- The agents add-on refreshes its ignored-operation count after checking the replies file, including when no valid operations were merged.
+- `pipeup read` follows a page’s local `data-pipeup-replies` path and applies the same allowed-operation and attribution filters as the browser add-on.
 
 ## [1.1.0] - 2026-11-25
 
@@ -582,7 +595,8 @@ The first public release.
 - The `pipeup` command line (`init`, `check`, `read`, `reply`) comes in 0.6.
 - Shared rooms and presence come later; for now feedback travels by Copy all.
 
-[Unreleased]: https://github.com/pipeup-ai/pipeup/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/pipeup-ai/pipeup/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/pipeup-ai/pipeup/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/pipeup-ai/pipeup/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/pipeup-ai/pipeup/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/pipeup-ai/pipeup/compare/v0.9.1...v1.0.0

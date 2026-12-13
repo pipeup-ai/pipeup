@@ -189,7 +189,11 @@ export async function read(o) {
   }
 
   // The replies file beside the page: replies from the agents the page lists.
-  const repliesPath = resolve(o.page).replace(/\.[^./\\]*$/, "") + ".replies.js";
+  const givenReplies = attrOf(html, "data-pipeup-replies");
+  const repliesPath =
+    givenReplies && !/^[a-z][\w+.-]*:|^\/\//i.test(givenReplies)
+      ? resolve(dirname(resolve(o.page)), givenReplies.split(/[?#]/)[0])
+      : resolve(o.page).replace(/\.[^./\\]*$/, "") + ".replies.js";
   let replies = null;
   try {
     replies = await readFile(repliesPath, "utf8");
@@ -199,7 +203,12 @@ export async function read(o) {
   if (replies !== null) {
     const listed = (attrOf(html, "data-pipeup-agents") ?? "").split(/[\s,]+/).filter(Boolean);
     const ops = repliesOps(replies, id);
-    const theirs = ops.filter((op) => listed.includes(op?.body?.author));
+    const theirs = ops.filter(
+      (op) =>
+        listed.includes(op?.body?.author) &&
+        ["create", "reply", "addressed", "react", "unreact"].includes(op?.body?.kind) &&
+        /^AI assistant(?: · .+)?$/.test(op?.body?.name ?? ""),
+    );
     if (ops.length > theirs.length)
       log(
         `Left out ${plural(ops.length - theirs.length, "reply", "replies")} in ${basename(repliesPath)} from agents the page doesn't list.`,

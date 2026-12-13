@@ -17,7 +17,7 @@
      status     .pill (.placeholder .mock .draft .ready .plain) .legend .tag
      outputs    .works .work (.lead) .stage-well .work-label .work-acts .sheet .sheet-page (.sheet-title .sheet-sub .sheet-h .sheet-p .sheet-li)
      tiles      .tiles (.lg) .tile (.add) .thumb .shots .faces .tile .label/.name/.desc .cover
-     journeys   .jlist .jcard .head .who .strip .shotwrap .shot (.empty) .clone .cap   [data-frame]
+     journeys   .jbar .fchip .jlist .jitem .jfold .jrow .jbody .jconfirm .jstill .who .strip .shotwrap .shot (.empty) .clone .cap   [data-frame]
      storyboard .storywrap .story (.mini) .scene .scene-pic (.solo) .scene-n .scene-shot .scene-icon .scene-face
                 .scene-text .scene-title .scene-cap .mood .dots .scene-link .story-strip
      flow       .flowcard .flowwrap svg.flowchart (.lane .lane-head .lane-rule .lane-name .lane-face .edge .rec .arrow
@@ -63,7 +63,10 @@
      --z-toast messages · --z-tip tooltips · --z-dialog the prompt view and its backdrop · --z-skip the skip link */
   --z-act:10;--z-head:20;--z-side:35;--z-toast:40;--z-tip:60;--z-dialog:90;--z-skip:100;
   color-scheme:light;
-  --bg:#F7F7F5;--panel:#FFFFFF;--well:#F0F0EC;--stage:#E2E2DB;
+  --bg:#F7F7F5;--panel:#FFFFFF;
+  /* Stone (FR-504 to FR-506): the frame (sidebar and header) sits on --shell, and the
+     page's content on one white sheet, the brightest surface. --ink-3 keeps 4.5:1 on both. */
+  --shell:#EDEBE7;--glass:rgba(210,205,195,.4);--well:#F0F0EC;--stage:#E2E2DB;
   --ink:#121214;--ink-2:#4A4A52;--ink-3:#55555C;--ink-4:#6E6E76;--line:#E6E6E1;--line-2:#D6D6D0;
   --focus:#2F6FEB;--radius:14px;--radius-sm:8px;
   --s-placeholder:#A3A3AB;--s-mock:#D9822B;--s-draft:#3B82F6;--s-ready:#16A34A;
@@ -73,7 +76,7 @@
   --shadow-work-lift:0 0 0 1px rgba(18,18,20,.10),0 4px 8px rgba(18,18,20,.07),0 16px 40px rgba(18,18,20,.18);
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  --side:174px;--side-rail:45px;
+  --side:200px;--side-rail:45px;
   /* Motion (FR-186): the shell's own timing, mirroring the design system's subtle motion preset (fdn-motion:
      --ds-motion-quick, -settle, -ease, -lift, -ambient, -ease-steady). Colour, border and background ease over --quick; what
      opens, closes, arrives or leaves fades and settles over --settle; nothing snaps on or off. Gentle by
@@ -91,14 +94,19 @@
 /* No bare element or universal rules: they would reach into islands. Elements are styled only through shell
    classes or inside shell-only contexts (.side .pagehead .toolbar .hero .prose .panel .cols .rows .source .menu),
    which never hold an island. Islands sit only in .thumb, .shot > .clone, .canvas, .frame-fit, .scene-icon and .tbl cells. */
+/* Every question answered in place wears the shell's own look (FR-652): ink on neutral, its type and its corners. */
+html{--pipeup-ask-accent:var(--ink);--pipeup-ask-font:var(--sans);--pipeup-ask-radius:var(--radius-sm);--ask-done:#15803D}
+/* How soon a question is needed, on its mark (FR-653); its group says it in words. */
+[data-q-need=now]{--ask-mark:#D92D20}
+[data-q-need=later]{--ask-mark:#BF8600}
 html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;font:14px/1.55 var(--sans);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 .frame,.side,.main,.pagehead,.page,.hero,.toolbar,.viewer,.screens,.board,.tabs,.stagewrap,.stage,.step,.panel,.source,.skip,.tile,.thumb,.tile .label,
-.jcard,.strip,.shotwrap,.shot,.clone,.frame-fit,.empty-frame,.empty,.card,.canvas,.menu,.btn,.seg,.seg label,.chip,.pill,.tag,
+.strip,.shotwrap,.shot,.clone,.frame-fit,.empty-frame,.empty,.card,.canvas,.menu,.btn,.seg,.seg label,.chip,.pill,.tag,
 .rows,.row,.portrait,.face,.ctl select,.prompt .praw,.cmdcard pre,.prose pre{box-sizing:border-box}
-:is(.side,.pagehead,.toolbar,.hero,.prose,.panel,.cols,.rows,.source,.menu,.facts,.section,.tile .label,.jcard .head,.empty,.note,.tbl,.eyebrow) a:not(.btn,.chip,.nav,.row,.brand,.more,.cover){color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
-:is(.side,.pagehead,.toolbar,.hero,.prose,.panel,.cols,.rows,.source,.menu,.facts,.section,.tile .label,.jcard .head,.empty,.note,.tbl) a:hover{color:var(--ink)}
-:is(.skip,.side,.pagehead,.toolbar,.hero,.prose,.panel,.cols,.rows,.source,.menu,.facts,.section,.tile .label,.jcard,.empty,.note,.tbl,.card>.bar,.tiles,.strip,.jlist,.shots) :focus-visible,
+:is(.side,.pagehead,.toolbar,.hero,.prose,.panel,.cols,.rows,.source,.menu,.facts,.section,.tile .label,.empty,.note,.tbl,.eyebrow) a:not(.btn,.chip,.nav,.row,.brand,.more,.cover){color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
+:is(.side,.pagehead,.toolbar,.hero,.prose,.panel,.cols,.rows,.source,.menu,.facts,.section,.tile .label,.empty,.note,.tbl) a:hover{color:var(--ink)}
+:is(.skip,.side,.pagehead,.toolbar,.hero,.prose,.panel,.cols,.rows,.source,.menu,.facts,.section,.tile .label,.empty,.note,.tbl,.card>.bar,.tiles,.strip,.jlist,.shots) :focus-visible,
 :is(a.tile,.shotwrap,.btn,.chip,.row,.nav,.skip,.page,.viewer):focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .page:focus-visible,.viewer:focus-visible{outline:0}
 :is(.prose,.hero,.panel,.cols,.empty,.section,.facts) p{margin:0 0 10px}
@@ -146,7 +154,7 @@ html[data-pipeup-reserve]:not(.reviewing) .main>.pagehead{margin-right:calc(-1 *
 .main{min-width:0;display:flex;flex-direction:column}
 .side-top{display:flex;align-items:flex-start;gap:4px}
 .side-top>.brand{flex:1}
-.side-toggle{flex:none;display:grid;place-items:center;width:30px;height:30px;margin-top:2px;padding:0;border:0;border-radius:8px;background:none;color:var(--ink-3);cursor:pointer;transition:background-color var(--quick) var(--ease),color var(--quick) var(--ease)}
+.side-toggle{flex:none;display:grid;place-items:center;width:32px;height:36px;margin-top:2px;padding:0;border:0;border-radius:8px;background:none;color:var(--ink-3);cursor:pointer;transition:background-color var(--quick) var(--ease),color var(--quick) var(--ease)}
 .side-toggle:hover{background:var(--well);color:var(--ink)}
 /* Collapsed (FR-199): the sidebar is a rail of icons. Labels, counts and the brand's words stay for screen readers
    (visually hidden); the tooltip (.tip, app.js initTips) names each entry on hover and focus. The width eases
@@ -155,6 +163,7 @@ html[data-side-ready] .frame{transition:grid-template-columns var(--settle) var(
 html[data-side=collapsed] .frame{grid-template-columns:var(--side-rail) minmax(0,1fr)}
 html[data-side=collapsed] .side{padding:15px 6px;overflow-x:hidden}
 html[data-side=collapsed] .side :is(.lbl,.count,.brand>span:last-child){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
 html[data-side=collapsed] .side .nav{justify-content:center;padding:7px 0}
 html[data-side=collapsed] .side-top{flex-direction:column;align-items:center;gap:6px;padding-bottom:12px}
 html[data-side=collapsed] .brand{justify-content:center;padding:4px 0 0}
@@ -172,32 +181,66 @@ html[data-side=collapsed] .side-toggle .si{transform:scaleX(-1)}
   html[data-side=collapsed] .side-top{gap:6px;padding-bottom:0;margin-bottom:9px}
   /* flex:none: in the collapsed column the brand's flex-basis would otherwise override its height */
   html[data-side=collapsed] .side-top>.brand{flex:none;height:var(--rail);align-items:center;padding:0}
-  /* Collapsed, the mark is the control that expands the sidebar (FR-317): on hover and focus the expand icon takes its
-     place, and the separate control leaves the rail. */
+  /* Collapsed, the mark is the control that expands the sidebar (FR-317): it stays the mark, its well and its tooltip
+     ("Expand the sidebar") say what it does, and the separate control leaves the rail. */
   html[data-side=collapsed] .side-toggle{display:none}
   html[data-side=collapsed] .side-top{justify-content:center}
-  html[data-side=collapsed] .side-top>.brand{position:relative;width:34px;height:34px;justify-content:center;border-radius:8px;transition:background-color var(--quick) var(--ease)}
+  html[data-side=collapsed] .side-top>.brand{position:relative;width:34px;height:34px;justify-content:center;border-radius:8px}
   html[data-side=collapsed] .side-top>.brand:is(:hover,:focus-visible){background:var(--well)}
-  html[data-side=collapsed] .brand .mark{transition:opacity var(--quick) var(--ease)}
-  html[data-side=collapsed] .brand:is(:hover,:focus-visible) .mark{opacity:0}
-  html[data-side=collapsed] .brand .brandtoggle{display:grid;place-items:center;position:absolute;inset:0;color:var(--ink);opacity:0;transition:opacity var(--quick) var(--ease)}
-  html[data-side=collapsed] .brand .brandtoggle .si{transform:scaleX(-1)}
-  html[data-side=collapsed] .brand:is(:hover,:focus-visible) .brandtoggle{opacity:1}
+  /* the mark's box is the rail's icons' box, and its hover their hover (FR-550) */
+  html[data-side=collapsed] .side-top>.brand{box-sizing:border-box;width:33px;min-width:0;max-width:33px;height:32px;padding:0;overflow:hidden;flex:none;justify-content:center}
+  html:not(.reviewing)[data-side=collapsed] .side-top>.brand:is(:hover,:focus-visible){background:color-mix(in srgb,var(--panel) 55%,transparent)}
 }
 .brand .brandtoggle{display:none}
-/* One shell (FR-315): the sidebar and the app bar are one muted frame, with no line between them; the content sits in it
-   on white, so it draws the eye, its top-left corner a curve that joins the app bar's line to the sidebar's edge (it starts at the top of the app bar's border: an absolute
-   top counts from inside the border). The
-   page scrolls as a whole, so the curve rides on the app bar (sticky) and the content passes under both. A review keeps
+/* Collapsing and expanding move, never switch on and off (FR-359; app.js, initSide): on a wide screen the rail's edge
+   slides over the words and back off them. The words keep their place and their full text while it moves (no fade, no
+   ellipsis reflow); counts and the collapse control ride the edge until they meet the words; an open group folds up as
+   the rail narrows and unfolds as it widens. Narrowing (data-side-closing) comes before the icon rail's own layout. */
+@media (min-width:761px){
+  html[data-side-closing] .frame{grid-template-columns:var(--side-rail) minmax(0,1fr)}
+  html[data-side-ready] .side,html[data-side-ready] .side .nav,html[data-side-ready] .side .navhead{transition:padding var(--settle) var(--ease),background-color var(--quick) var(--ease),color var(--quick) var(--ease)}
+  html[data-side-closing] .side{padding-left:6px;padding-right:6px}
+  html[data-side-closing] .side :is(.nav,.navhead){padding-left:7px;padding-right:7px}
+  html:is([data-side-moving],[data-side=collapsed]) .side :is(.lbl,.brand>span:last-child,.group){flex-shrink:0;text-overflow:clip;white-space:nowrap}
+  html:is([data-side-moving],[data-side=collapsed]) .side .brand b{text-overflow:clip}
+  .side-top>.brand{flex:0 1 auto}
+  .side-top>.side-toggle{margin-left:auto}
+  html:is([data-side-moving],[data-side=collapsed]) .side-top>.brand{flex-shrink:0}
+  /* the icon rail, once narrow: the words are under the edge (hidden from view only now), the icons centred */
+  html[data-side=collapsed] .side :is(.lbl,.count,.brand>span:last-child):not(.navitems *){position:static;width:auto;height:auto;clip-path:none;visibility:hidden}
+  html[data-side=collapsed] .side .nav,html[data-side=collapsed] .side .navhead{justify-content:flex-start;padding:5px 7px}
+  html[data-side=collapsed] .side .group{font-size:11px;padding:14px 8px 5px;margin:0;border-top:0;visibility:hidden}
+  html[data-side=collapsed] .side-top{flex-direction:row;align-items:center;justify-content:flex-start}
+  html[data-side=collapsed] .side-top>.brand{width:auto;justify-content:flex-start;padding:0 2px}
+  html[data-side=collapsed] .side-toggle{display:grid;visibility:hidden;pointer-events:none}
+  .side .navitems{max-height:40em;transition:max-height var(--settle) var(--ease)}
+  html[data-side-fold]:not([data-side=collapsed]) .side .navitems{max-height:0;overflow:hidden}
+  html[data-side-fold] .side .navitems{transition-duration:var(--settle)}
+  html[data-side-settling][data-side=collapsed] .side .navgroup .navitems{visibility:hidden;opacity:0;transition:none}
+}
+
+/* One shell (FR-315, FR-504): the sidebar and the app bar are one stone frame of one shade, with no line between them;
+   the content sits in it on a white sheet (below), so it draws the eye. The page scrolls as a whole, so the content
+   passes under the app bar (sticky). A review keeps
    its own inverted bars (FR-277); on a phone the sidebar is a bar across the top, and the content is white below it. */
-html:not(.reviewing) .main{background:var(--panel)}
-html:not(.reviewing) .pagehead{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
+html:not(.reviewing) .pagehead{background:var(--shell);-webkit-backdrop-filter:none;backdrop-filter:none}
+/* A header like the browser's (FR-617): the frame (sidebar, header, the sheet's corners) is one shade, --shell. Once the
+   page scrolls under the header, the header and its corners turn to glass, --glass: over the white sheet it lands on
+   --shell exactly, so the frame stays one piece, and what passes under shows through blurred. Without blur, or with less
+   transparency asked for, it stays solid. It changes at once, never fading, so it never strays from the sidebar's shade. */
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  html:not(.reviewing) .pagehead[data-under]{background:var(--glass);-webkit-backdrop-filter:saturate(1.8) blur(14px);backdrop-filter:saturate(1.8) blur(14px)}
+  html:not(.reviewing) .frame>.main>.pagehead[data-under]::before,html:not(.reviewing) .frame>.main>.pagehead[data-under]::after{background:var(--glass);-webkit-backdrop-filter:saturate(1.8) blur(14px);backdrop-filter:saturate(1.8) blur(14px)}
+  html:not(.reviewing) .frame>.main>.pagehead[data-under]::before{-webkit-mask:radial-gradient(circle at 100% 100%,transparent calc(var(--shell-r) - .5px),#000 var(--shell-r));mask:radial-gradient(circle at 100% 100%,transparent calc(var(--shell-r) - .5px),#000 var(--shell-r))}
+  html:not(.reviewing) .frame>.main>.pagehead[data-under]::after{-webkit-mask:radial-gradient(circle at 0 100%,transparent calc(var(--shell-r) - .5px),#000 var(--shell-r));mask:radial-gradient(circle at 0 100%,transparent calc(var(--shell-r) - .5px),#000 var(--shell-r))}
+}
+@media (prefers-reduced-transparency:reduce){
+  html:not(.reviewing) .pagehead[data-under],html:not(.reviewing) .frame>.main>.pagehead[data-under]::before,html:not(.reviewing) .frame>.main>.pagehead[data-under]::after{background:var(--shell);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
 @media (min-width:761px){
   html:not(.reviewing) .side{border-right:0}
-  html:not(.reviewing) .main{box-shadow:inset 1px 0 var(--line)}
-  html:not(.reviewing) .pagehead::after{content:"";position:absolute;left:0;top:100%;width:var(--shell-r);height:var(--shell-r);pointer-events:none;background:radial-gradient(circle at 100% 100%,transparent calc(var(--shell-r) - 1.25px),var(--line) calc(var(--shell-r) - .9px),var(--line) calc(var(--shell-r) - .35px),var(--bg) var(--shell-r))}
 }
-.tip{position:fixed;z-index:var(--z-tip);pointer-events:none;max-width:280px;padding:5px 9px;border-radius:6px;background:var(--ink);color:#fff;font-size:12px;font-weight:500;line-height:1.45;transition:opacity var(--settle) var(--ease)}
+.tip{position:fixed;z-index:var(--z-tip);pointer-events:none;width:max-content;max-width:min(360px,calc(100vw - 24px));box-sizing:border-box;padding:5px 9px;border-radius:6px;background:var(--ink);color:#fff;font-size:12px;font-weight:500;line-height:1.45;transition:opacity var(--settle) var(--ease)}
 .tip[data-place=right]{white-space:nowrap;transform:translateY(-50%)}
 .tip[data-place=below]{transform:translateX(-50%)}
 .tip[data-place=above]{transform:translate(-50%,-100%)}
@@ -210,8 +253,8 @@ html:not(.reviewing) .pagehead{background:var(--bg);-webkit-backdrop-filter:none
 /* ---------- page header, hero, sections ---------- */
 .pagehead{display:flex;align-items:center;gap:12px;min-height:var(--rail);box-sizing:border-box;padding:10px 32px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 88%,transparent);position:sticky;top:0;z-index:var(--z-head);-webkit-backdrop-filter:saturate(1.4) blur(8px);backdrop-filter:saturate(1.4) blur(8px)}
 .pagehead nav{min-width:0}
-.crumbs{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0;font-size:13px;color:var(--ink-2)}
-.crumbs li{min-width:0}
+.crumbs{display:flex;flex-wrap:nowrap;gap:6px;list-style:none;margin:0;padding:2px 0;font-size:13px;color:var(--ink-2);min-width:0;max-width:100%;white-space:nowrap;overflow-x:auto;scrollbar-width:thin}
+.crumbs li{flex:none;min-width:0;max-width:clamp(72px,50%,240px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .crumbs li+li::before{content:"›";margin-right:6px;color:var(--ink-4)}
 .pagehead .crumbs a,.crumbs a{text-decoration:none;color:var(--ink-2)}
 .pagehead .crumbs a:hover,.crumbs a:hover{color:var(--ink);text-decoration:underline}
@@ -220,11 +263,11 @@ html:not(.reviewing) .pagehead{background:var(--bg);-webkit-backdrop-filter:none
 /* A page's own controls in the header row (FR-311): a journey's stepper and a deck's pager sit right after the path and
    never shrink, so they keep their place whatever the actions at the row's end say; 32px buttons keep the rail. The
    header itself never animates. On a journey the persona takes the free room, so the actions follow it. */
-.pagehead>:is(.stepper,.out-deck__pager){flex:none}
+.pagehead>:is(.stepper,.out-deck__pager),.pagebar :is(.stepper,.out-deck__pager),.head__ctl>.out-deck__pager,.toolbar>.stepper{flex:none}
 .pagehead>.who~.actions{margin-left:0}
-.pagehead>.out-deck__pager{display:flex;align-items:center;gap:4px}
-.pagehead>:is(.stepper,.out-deck__pager) .btn.icon{width:32px;height:32px;padding:0;justify-content:center}
-.pagehead>.out-deck__pager .out-deck__count{flex:none;width:7ch;text-align:center;font-size:13px;font-weight:500;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.pagehead>.out-deck__pager,.pagebar .out-deck__pager,.head__ctl>.out-deck__pager{display:flex;align-items:center;gap:4px}
+.pagehead>:is(.stepper,.out-deck__pager) .btn.icon,.pagebar .out-deck__pager .btn.icon,.head__ctl>.out-deck__pager .btn.icon,.toolbar>.stepper .btn.icon{width:32px;height:32px;padding:0;justify-content:center}
+.pagehead>.out-deck__pager .out-deck__count,.pagebar .out-deck__pager .out-deck__count,.head__ctl>.out-deck__pager .out-deck__count{flex:none;width:7ch;text-align:center;font-size:13px;font-weight:500;color:var(--ink-2);font-variant-numeric:tabular-nums}
 /* A deck's header too narrow for one row keeps the path whole with the pager beside it, and the actions wrap under it
    at the row's end. */
 .pagehead:has(>.out-deck__pager){flex-wrap:wrap;row-gap:8px}
@@ -237,6 +280,35 @@ html:not(.reviewing) .pagehead{background:var(--bg);-webkit-backdrop-filter:none
 }
 /* Every surface takes the full width of the content area (FR-318): no page-wide cap; text keeps its own measure. */
 .page{display:block;padding:36px 32px 56px;width:100%;outline:0}
+/* Stone (FR-504 to FR-506): the frame is the shell; everything under the page head is one white sheet with rounded
+   corners, inset from the window's right and bottom edges, so the eye goes to the centre first. Screen only: print
+   keeps the plain page. One shade for the whole shell (the sidebar and the page head alike, the head opaque so nothing tints
+   it); the current page's item is the sheet's white. */
+@media screen{
+  html:not(.reviewing) :is(.frame,.frame>.side,.frame>.main){background:var(--shell)}
+  /* What shows past the page's ends when it is pulled further than it scrolls (Safari's overscroll) is the frame's shade
+     too (FR-617): the page's own background there split the frame in two. */
+  html:not(.reviewing):has(.frame){background:var(--shell)}
+  /* The frame never rubber-bands (FR-617): pulled past an end in Chrome the header slid away with the page and a tinted
+     band showed in its place. The page stops at its ends, like an app's window. */
+  html:not(.reviewing):has(.frame),html:not(.reviewing):has(.frame)>body{overscroll-behavior:none}
+  /* Behind the header the frame is the sheet's white (FR-617): hidden while the header is solid, it is what the header's
+     glass lands on from the first pixel of scrolling, so the glass is the sidebar's shade at once. */
+  html:not(.reviewing) .frame>.main{background:linear-gradient(var(--panel),var(--panel)) content-box 0 0/100% calc(var(--rail) + 12px) no-repeat,var(--shell)}
+  html:not(.reviewing) .frame>.main>.pagehead{border-bottom:0}
+  html:not(.reviewing) .frame>.main>:not(.pagehead):not(.skip){background:var(--panel)}
+  html:not(.reviewing) .frame>.main>:last-child{flex:1 0 auto}
+  html:not(.reviewing) .side .nav:hover{background:color-mix(in srgb,var(--panel) 55%,transparent)}
+}
+@media screen and (min-width:761px){
+  html:not(.reviewing) .frame>.main{padding:0 10px 10px 0}
+  html:not(.reviewing) .frame>.main>.pagehead+*{border-top-left-radius:var(--shell-r);border-top-right-radius:var(--shell-r)}
+  /* The sheet's top corners ride on the sticky app bar, so they stay put while the content scrolls under them. */
+  html:not(.reviewing) .frame>.main>.pagehead::before,html:not(.reviewing) .frame>.main>.pagehead::after{content:"";position:absolute;top:100%;width:var(--shell-r);height:var(--shell-r);pointer-events:none}
+  html:not(.reviewing) .frame>.main>.pagehead::before{left:0;background:radial-gradient(circle at 100% 100%,transparent calc(var(--shell-r) - .5px),var(--shell) var(--shell-r))}
+  html:not(.reviewing) .frame>.main>.pagehead::after{right:0;background:radial-gradient(circle at 0 100%,transparent calc(var(--shell-r) - .5px),var(--shell) var(--shell-r))}
+  html:not(.reviewing) .frame>.main>:last-child{border-bottom-left-radius:var(--shell-r);border-bottom-right-radius:var(--shell-r)}
+}
 .hero{margin:0 0 28px}
 /* an area's prompt, at the top of its page beside the title (FR-223): its name over the AI ring's Copy prompt */
 .hero:has(>.hero-act){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:28px;align-items:start}
@@ -296,11 +368,14 @@ a.row:hover{background:var(--well)}
 .row .meta{flex-basis:100%;font-size:13px;color:var(--ink-3)}
 /* Asks (FR-269): Pipeup's inline add-on draws a question and its answer controls in place of the element's own words. */
 .row .qask{flex:1 1 0;min-width:0}
-ul.qlinks{margin:0;padding-left:18px}
+ul.qlinks{margin:0;padding-left:0;list-style:none}
 ul.qlinks li+li{margin-top:4px}
 .qlink{margin-left:6px;font-size:13px}
 .reqask{margin-top:6px}
 .evask{margin-top:12px}
+/* Reject's comment box (FR-654): quieter than the question it follows. */
+.askwhy{font-size:14px;font-weight:500;--inl-size:14px;--ask-mark:var(--ink-2)}
+.askwhy[hidden]{display:none}
 /* Review rounds (FR-258 to FR-264): the round's page (the owner's view) and the send on the finish page. */
 .roundfacts{margin:0 0 14px}
 .roundrows .roundresult,.roundrows>li>.note{margin:0 16px 10px}
@@ -345,7 +420,7 @@ ul.qlinks li+li{margin-top:4px}
    guidance, and the builders' parts of the specification. A deck and the prototype keep only what app.js marks
    [data-review-keep]. */
 html.reviewing .frame{grid-template-columns:minmax(0,1fr)}
-html.reviewing :is(.side,.crumbs,.about,.pagehead>.actions,.pagehead>.who,.pagehead>nav,footer.source,.hero-act,.hero .eyebrow,.hero .pill,.hero .lede .pill,.prompt,.pill:not(.plain),.tag.pf-old,.tag.wk-question,.reqask,code.rid,.chip.pf,.pfsqs,.pfshot,.pfsum,.protocard,.panel,.boards,[data-views],[data-settings-pop],[data-toggle-panel],[data-dataview],.toolbar>.title,.toolbar>.pill,.stagewrap>.cap,.stepper .pos,.pagehead>.stepper,.pagehead>.out-deck__pager,[data-review-hide]){display:none!important}
+html.reviewing :is(.side,.crumbs,.about,.pagehead>.actions,.pagebar,.pagehead>.who,.pagehead>nav,footer.source,.hero-act,.hero .eyebrow,.hero .pill,.hero .lede .pill,.prompt,.pill:not(.plain),.tag.pf-old,.tag.wk-question,.reqask,code.rid,.chip.pf,.pfsqs,.pfshot,.pfsum,.protocard,.panel,.boards,[data-views],[data-settings-pop],[data-toggle-panel],[data-dataview],.toolbar>.title,.toolbar>.pill,.stagewrap>.cap,.stepper .pos,.pagehead>.stepper,.pagehead>.out-deck__pager,[data-review-hide]){display:none!important}
 html.reviewing :is([data-pipeup-id="spec-parts"],.chip.fr,.pfstep .bar>a.note,.pfstep .body>p.note){display:none!important}
 html.reviewing:is([data-review-kind=deck],[data-review-kind=prototype]) .page>:not([data-review-keep]){display:none!important}
 html.reviewing:is([data-review-kind=deck],[data-review-kind=prototype]) .page>.revfit>:not([data-review-keep]){display:none!important}
@@ -399,14 +474,10 @@ html.reviewing a[data-review-off]{color:inherit;text-decoration:none;cursor:text
 .revsteps li::before{content:counter(revstep);grid-row:span 2;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--well);font-weight:600;font-size:13px}
 .revsteps b{font-size:15px}
 .revsteps span{color:var(--ink-2)}
-.revstart-act{margin:0 0 12px}
-.revstart-act .btn{font-size:15px;padding:9px 18px}
 .revsendto{display:grid;gap:4px;margin:0 0 14px}
 .revsendto>b{font-size:12px;font-weight:600;color:var(--ink-3)}
 .revsendto .prose p{margin:0}
-.revback{margin:28px 0 0}
 @media (max-width:640px){
-  .revhead{padding:12px 16px}
   .revpage{padding:32px 16px 56px}
   .revbar{flex-wrap:wrap}
   .revbar-acts{flex-wrap:wrap;white-space:normal}
@@ -468,8 +539,10 @@ a.tile:hover .shot,.tile:has(.cover:hover) .shot{box-shadow:var(--shadow-work-li
 .shots .shot{flex:1 1 0;width:auto;max-width:200px}
 .shots .shot:nth-child(2){margin-bottom:12px}
 /* A tile's thumbnail keeps the tiles' row even: a phone or tablet screen is sized by its height, not the tile's width. */
-.shots .shot[data-frame="phone"]{flex:0 0 auto;width:96px}
+.shots .shot:is([data-frame="phone"],[data-frame="phone-large"]){flex:0 0 auto;width:96px}
 .shots .shot[data-frame="tablet"]{flex:0 0 auto;width:150px}
+.shots .shot[data-frame="fold-closed"]{flex:0 0 auto;width:118px}
+.shots .shot[data-frame="fold-tabletop"]{flex:0 0 auto;width:132px}
 .tiles.one{grid-template-columns:minmax(0,560px)}
 .tiles.one .thumb{min-height:0;padding:16px}
 .shots.one .shot{flex:0 1 316px;max-width:316px}
@@ -482,23 +555,67 @@ a.tile:hover .shot,.tile:has(.cover:hover) .shot{box-shadow:var(--shadow-work-li
 @media (prefers-reduced-motion:reduce){.tile,a.tile:hover,.tile:has(.cover:hover){transition:none;transform:none}}
 
 /* ---------- persona portraits (files; initials when there is none) ---------- */
-.portrait{display:grid;place-items:center;width:132px;aspect-ratio:4/5;border-radius:12px;background:var(--well);color:var(--ink-2);font-size:34px;font-weight:600;letter-spacing:-.02em;object-fit:cover;object-position:50% 30%;box-shadow:0 0 0 1px var(--line);overflow:hidden;text-decoration:none}
+.portrait{display:grid;place-items:center;width:132px;aspect-ratio:4/5;border-radius:12px;corner-shape:squircle;background:var(--well);color:var(--ink-2);font-size:34px;font-weight:600;letter-spacing:-.02em;object-fit:cover;object-position:50% 30%;box-shadow:0 0 0 1px var(--line);overflow:hidden;text-decoration:none}
 .portrait.lg{width:168px;border-radius:16px;font-size:44px}
 .thumb .portrait{width:min(132px,100%)}
-.face{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;flex:none;background:var(--well);color:var(--ink-2);font-size:10px;font-weight:600;object-fit:cover;object-position:50% 28%;box-shadow:0 0 0 1px var(--line);overflow:hidden;vertical-align:middle}
+.face{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:30%;corner-shape:squircle;flex:none;background:var(--well);color:var(--ink-2);font-size:10px;font-weight:600;object-fit:cover;object-position:50% 28%;box-shadow:0 0 0 1px var(--line);overflow:hidden;vertical-align:middle}
 .face.lg{width:56px;height:56px;font-size:18px}
 
-/* ---------- journeys: cards with filmstrips of the real screens ---------- */
-.jlist{display:grid;gap:16px}
-.jcard{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);min-width:0}
-.jcard .head{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;padding:14px 16px}
-.jcard .head>a{font-weight:600;font-size:15px;text-decoration:none}
-.jcard .head>a:hover{text-decoration:underline}
-.jcard .head p{flex-basis:100%;margin:0;font-size:13px;color:var(--ink-3)}
+/* ---------- journeys: one list, a row each that expands to its filmstrip (FR-646) ---------- */
+.jlist{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.jlist>li{position:relative;border-bottom:1px solid var(--line);transition:opacity var(--settle) var(--ease),translate var(--settle) var(--ease)}
+.jlist>li:is([data-arriving],[data-leaving]){opacity:0;translate:0 var(--lift)}
+.jlist>li:has(.confirm-pop[open]){z-index:5}
+.jrow{display:grid;grid-template-columns:16px minmax(0,1.4fr) 96px 60px minmax(0,1.5fr) minmax(0,1.1fr) 44px;align-items:center;gap:12px;min-height:40px;padding:4px 6px;box-sizing:border-box;font-size:13px}
+.jlist.noconf .jrow{grid-template-columns:16px minmax(0,1.4fr) 96px 60px minmax(0,1.1fr) 44px}
+.jrow.qline{grid-template-columns:16px minmax(0,1fr) auto}
+summary.jrow{cursor:pointer;list-style:none;transition:background-color var(--quick) var(--ease)}
+summary.jrow::-webkit-details-marker{display:none}
+summary.jrow:hover{background:var(--well)}
+summary.jrow:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;border-radius:var(--radius-sm)}
+.jrow .chev{width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform var(--quick) var(--ease);justify-self:center;color:var(--ink-3)}
+.jfold[open]>.jrow .chev{transform:rotate(45deg)}
+.jrow a{color:inherit;text-decoration:none}
+.jrow a:hover{text-decoration:underline}
+.jrow :is(.jname,.jconf,.jsteps){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jrow .jname{font-weight:600;color:var(--ink)}
+.jrow :is(.jsteps,.jconf,.jopen){color:var(--ink-3)}
+.jrow .jopen{justify-self:end}
+.jrow .qtext{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jfold[open]>.jrow .qtext{white-space:normal}
+.jrow .where{font:11px var(--mono);color:var(--ink-3);overflow-wrap:anywhere;text-align:right}
+/* Confirm lies over its row's confirmation, outside the summary, so using it never opens or closes the row. */
+.jconfirm{position:absolute;inset:0 0 auto;pointer-events:none}
+.jconfirm .confirm-st{grid-column:5;justify-self:end;margin:0;pointer-events:auto}
+.jconfirm .confirm-panel{left:auto;right:0}
+.jitem:has(.jconfirm>.confirm-st:not([hidden])) .jconf{padding-right:92px}
+.jbody{padding:2px 6px 14px 34px;font-size:13px}
+.jbody>p{margin:0 0 8px}
+.jbody>.strip{margin:0}
+.jbody>p a{color:inherit;text-underline-offset:2px}
+.jfold[open]>.jbody{animation:jbody-in var(--settle) var(--ease)}
+@keyframes jbody-in{from{opacity:0;translate:0 var(--lift)}}
+.jbar{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin:0 0 12px}
+.jbar__all{display:flex;gap:8px}
+.fchip{font-family:inherit;cursor:pointer;transition:background-color var(--quick) var(--ease),color var(--quick) var(--ease),border-color var(--quick) var(--ease),opacity var(--quick) var(--ease)}
+.fchip:hover:not(:disabled){border-color:var(--ink-4);color:var(--ink)}
+.fchip[aria-pressed=true],.fchip[aria-pressed=true]:hover{background:var(--ink);border-color:var(--ink);color:#fff}
+.fchip[aria-pressed=true] small{color:inherit}
+.fchip:disabled{opacity:.45;cursor:default}
+.jstill h3{font-size:13px;font-weight:600;margin:18px 0 8px}
+.jstill h3 .n{font-weight:400;color:var(--ink-3)}
+.jstill>.muted{font-size:13px;margin:4px 0 0}
+@media (max-width:760px){
+  .jrow:not(.qline),.jlist.noconf .jrow:not(.qline){grid-template-columns:16px minmax(0,1fr) auto 44px}
+  .jrow:not(.qline)>:is(.jsteps,.jconf,.who){display:none}
+  .jconfirm .confirm-st{grid-column:2}
+  .jrow.qline{grid-template-columns:16px minmax(0,1fr)}
+  .jrow.qline .where{grid-column:2;text-align:left;padding-bottom:4px}
+  .jbody{padding-left:6px}
+}
 .who{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-3);min-width:0;max-width:100%;white-space:nowrap}
 /* a long persona name ends in an ellipsis rather than widening the page (at 375 px too) */
 .who>a,.who>.name{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.jcard .who{margin-left:auto}
 .who a{color:var(--ink-2);text-decoration:none}
 .who a:hover{text-decoration:underline}
 .strip{display:flex;flex-wrap:wrap;align-items:flex-start;gap:16px;padding:16px;margin:0 8px 8px;border-radius:calc(var(--radius) - 6px);background:var(--stage)}
@@ -510,6 +627,11 @@ a.tile:hover .shot,.tile:has(.cover:hover) .shot{box-shadow:var(--shadow-work-li
 [data-frame="phone"]{--fw:390;--fh:760;--shot-w:132}
 [data-frame="tablet"]{--fw:820;--fh:1180;--shot-w:168}
 [data-frame="desktop"]{--fw:1440;--fh:900;--shot-w:240}
+[data-frame="tablet-landscape"]{--fw:1180;--fh:820;--shot-w:240}
+[data-frame="fold-closed"]{--fw:466;--fh:678;--shot-w:132}
+[data-frame="fold-open"]{--fw:951;--fh:669;--shot-w:240}
+[data-frame="fold-tabletop"]{--fw:669;--fh:951;--shot-w:168}
+[data-frame="phone-large"]{--fw:402;--fh:812;--shot-w:132}
 [data-frame="slide"]{--fw:1280;--fh:720;--shot-w:240}
 .shot[data-frame="slide"]{border-radius:6px}
 .shotwrap{position:relative;flex:none;display:flex;flex-direction:column;gap:8px;text-decoration:none;color:inherit;min-width:0;border-radius:10px}
@@ -661,7 +783,7 @@ details.flowtext{margin-top:12px}
 .board details.flowtext>summary{color:var(--ink-2)}
 .board .flowtext .card{box-shadow:none}
 .board>.empty{margin-top:4px}
-.in-board .toolbar :is([data-frames],.seg[data-states],[data-toggle-panel],[data-dataview]),.in-board .pagehead>.stepper{display:none!important}
+.in-board :is(.toolbar,.pagehead) :is([data-frames],.seg[data-states],[data-toggle-panel],[data-dataview]),.in-board :is(.pagehead,.toolbar)>.stepper{display:none!important}
 /* a Placeholder's Screens tab: the planned steps, in the stage's place */
 .planned{width:100%}
 .planned .strip{margin:0}
@@ -705,15 +827,11 @@ details.pop .menu{position:absolute;right:0;top:calc(100% + 6px);z-index:6;width
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);min-width:0}
 /* Fewer containers (FR-201): a box is drawn only around the work (the stage) or around a group of controls someone
    acts on. Everything else is a heading and hairlines: .flat drops a card's, a row list's or a journey card's box. */
-.card.flat,.jcard.flat{background:none;border:0;border-radius:0}
+.card.flat{background:none;border:0;border-radius:0}
 .card.flat>.body{padding:0}
 .cols>.card.flat{padding:0}
 .rows.flat{background:none;border:0;border-radius:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .rows.flat .row{padding-left:4px;padding-right:4px}
-.jcard.flat>.head{padding:0 0 10px}
-.jcard.flat>.strip{margin:0}
-.briefcard.flat{padding:4px 0 0}
-.briefcard.flat:hover dd{color:var(--ink)}
 .protocard.flat{padding:0 0 16px;border-bottom:1px solid var(--line)}
 .pfsteps:has(>.pfstep.flat){gap:0;border-top:1px solid var(--line)}
 .pfstep.flat{border-bottom:1px solid var(--line)}
@@ -865,7 +983,7 @@ dialog.pview:not([open]){display:none}
 [data-contrast-result="fail"]::before{background:#B42318}
 
 /* ---------- journey viewer ---------- */
-.toolbar{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;padding:10px 24px;border-bottom:1px solid var(--line);background:var(--panel)}
+.toolbar{display:flex;align-items:center;gap:10px var(--tb-gap,12px);flex-wrap:wrap;padding:10px 24px;border-bottom:1px solid var(--line);background:var(--panel)}
 .toolbar .title{font-size:15px;font-weight:600;letter-spacing:-.005em;margin:0;line-height:1.3;min-width:0}
 .pagehead>.who{margin-left:auto;flex:0 1 auto}
 .stepper{display:inline-flex;align-items:center;gap:4px}
@@ -874,17 +992,18 @@ dialog.pview:not([open]){display:none}
 /* The screen takes the full width of the page; the guidance panel sits below it, in columns (the steps, this
    screen, this journey), so the work is never squeezed beside its notes. */
 .screens{flex:1;display:flex;flex-direction:column;min-height:0}
-.viewer.no-panel .panel{display:none}
+.viewer.no-panel .panel,.main:not(.in-board) .viewer.no-panel .screens>.panel{display:none}
 .stagewrap{min-width:0;padding:32px 24px 24px;display:flex;flex-direction:column;align-items:center;gap:14px}
 .stage:not(:has([data-step]))+.cap{display:none}
 .panel nav:has(>ol.steps:empty){display:none}
 @media (min-width:1001px){
-  .panel{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr) minmax(0,1fr);gap:0 32px;align-items:start}
+  .panel{display:grid;grid-template-columns:minmax(0,280px) minmax(0,640px);gap:0 40px;align-items:start}
   .panel>nav{grid-column:1}
   .panel>.guide{grid-column:2}
-  .panel>.journey-guide{grid-column:3;margin-top:0;padding-top:0;border-top:0}
   .toolbar{flex-wrap:nowrap;min-height:54px}
   .toolbar .title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* the title gives up its room first: a second row holds only Viewing as, never the controls */
+  .toolbar:has(>.dataview:not([hidden]))>.title{flex:1 1 0;min-width:60px}
   /* Nothing shrinks but the title; the spacer (and a reviewer's sentence) takes the room left, so the controls keep
      their place at the end when a screen adds or drops its state or frame switch. */
   .toolbar>*:not(.title,.spacer,.revsay){flex:none}
@@ -898,11 +1017,18 @@ dialog.pview:not([open]){display:none}
   /* only on the Storyboard and System flow tabs: on Screens the page scrolls, the screen first and the guidance after */
   body.is-viewer:has(.main.in-board) .frame{height:100vh;height:100dvh;min-height:0}
   body.is-viewer .main.in-board{min-height:0;overflow:hidden}
-  body.is-viewer .pagehead{position:relative}
+  /* the board fills the window to its bottom edge, so the Stone sheet runs to it there (no inset below) */
+  html:not(.reviewing) body.is-viewer .frame>.main.in-board{padding-bottom:0}
+  /* the header only stops being pinned where the page itself never scrolls; on Screens it stays, and the page slides under it */
+  body.is-viewer:has(.main.in-board) .pagehead{position:relative}
   body.is-viewer .source{margin:0;padding:6px 24px 7px}
+  /* the board takes the height, not the source line under it (the sheet's last child grows elsewhere) */
+  html:not(.reviewing) body.is-viewer .frame>.main.in-board>.source{flex:none}
   .main.in-board .viewer{overflow:hidden}
   .boards{flex:1;min-height:0}
   .board{flex:1;min-height:0;overflow-y:auto}
+  /* a flow at its smallest legible size can be taller than the window: its card never shrinks below it, the board scrolls */
+  .board>.flowcard{flex:none}
   .board .storywrap{flex:1;min-height:0}
   /* each frame spans two rows, picture and text, shared through subgrid so the titles in a row line up; the
      pictures share whatever height the text leaves (92px to 240px) */
@@ -917,7 +1043,13 @@ dialog.pview:not([open]){display:none}
 .step{display:flex;justify-content:center;width:100%}
 .frame-fit{position:relative;flex:none;width:calc(var(--fw,1440) * 1px);max-width:100%;aspect-ratio:var(--fw,1440) / var(--fh,900);overflow:hidden;border-radius:12px;background:transparent;box-shadow:0 0 0 1px rgba(18,18,20,.08),0 24px 60px rgba(18,18,20,.16)}
 .frame-fit>*{position:absolute;top:0;left:0;transform-origin:0 0}
-.frame-fit[data-frame="phone"]{background:var(--ink);border-radius:calc(36px * var(--fit,1));box-shadow:0 0 0 calc(7px * var(--fit,1)) var(--ink),0 24px 60px rgba(18,18,20,.2)}
+.frame-fit:is([data-frame^="phone"],[data-frame^="fold-"]){background:var(--ink);border-radius:calc(36px * var(--fit,1));box-shadow:0 0 0 calc(7px * var(--fit,1)) var(--ink),0 24px 60px rgba(18,18,20,.2)}
+/* A folding phone (FR-625): open flat the fold runs upright down the middle, half open on a table it runs across. The
+   line is drawn over the screen and takes no pointer, so the screen under it still works. */
+.frame-fit:is([data-frame="fold-open"],[data-frame="fold-tabletop"])::after,.shot:is([data-frame="fold-open"],[data-frame="fold-tabletop"])::after{content:"";position:absolute;z-index:2;pointer-events:none;background:linear-gradient(var(--fold-dir,90deg),transparent,rgba(18,18,20,.16) 45%,rgba(18,18,20,.28) 50%,rgba(18,18,20,.16) 55%,transparent)}
+:is(.frame-fit,.shot)[data-frame="fold-open"]::after{top:0;bottom:0;left:calc(50% - 5px);width:10px}
+:is(.frame-fit,.shot)[data-frame="fold-tabletop"]::after{--fold-dir:180deg;left:0;right:0;top:calc(50% - 5px);height:10px}
+.frame-fit.is-empty::after{content:none}
 .frame-fit.is-empty{background:transparent;box-shadow:none;border:1.5px dashed var(--line-2);max-width:min(100%,720px)}
 .frame-fit.is-empty>.empty-frame{position:static;transform:none;display:grid;place-content:center;gap:6px;width:100%;height:100%;padding:24px;text-align:center;color:var(--ink-3);font-size:13px}
 .empty-frame b{font-size:15px;color:var(--ink-2);font-weight:600}
@@ -932,8 +1064,6 @@ dialog.pview:not([open]){display:none}
 .panel dd li{margin:2px 0}
 .panel .prompt{box-shadow:none}
 .guide{margin-bottom:8px}
-.journey-guide{margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}
-.panel:not(:has(.guide))>.journey-guide{margin-top:0;padding-top:0;border-top:0}
 ol.steps{list-style:none;margin:0 0 20px;padding:4px;border-radius:12px;background:var(--well);counter-reset:s}
 ol.steps li{counter-increment:s}
 ol.steps a{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:8px;text-decoration:none;color:var(--ink-2);font-weight:500}
@@ -956,7 +1086,7 @@ ol.steps .tag{margin-left:auto}
   .brand{flex-basis:100%;padding:2px 6px 6px}
   .side .nav{padding:6px 9px}
   .side .group{display:none}
-  /* The foot's entries (Agent prompts, All projects) sit in the bar's row like the rest, with no rule above them. */
+  /* The foot's entries (Agent prompts, the way up) sit in the bar's row like the rest, with no rule above them. */
   .side .footnav,html[data-side=collapsed] .side .footnav{display:flex;gap:4px;margin:0;padding:0;border-top:0}
   html[data-side=collapsed] .side{padding:10px 12px}
   html[data-side=collapsed] .brand{flex-basis:auto;padding:2px 6px}
@@ -1010,7 +1140,7 @@ ol.steps .tag{margin-left:auto}
 .erchart a:focus-visible .box{stroke:var(--focus);stroke-width:2.5}
 /* the object explorer (FR-219 to FR-221): the types as a strip, then each type's objects as the things they are */
 .otypes{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 8px}
-.otype{display:inline-flex;align-items:baseline;gap:8px;padding:10px 16px;border-radius:var(--radius);background:var(--stage);color:var(--ink);text-decoration:none;transition:background-color var(--quick) var(--ease)}
+.otype{display:inline-flex;align-items:baseline;gap:8px;padding:10px 16px;border-radius:var(--radius);background:var(--stage);color:var(--ink);text-decoration:none}
 .otype:hover{background:var(--well)}
 .otype-n{font-size:22px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .otype-name{font-size:13.5px;color:var(--ink-2)}
@@ -1041,7 +1171,7 @@ ol.steps .tag{margin-left:auto}
 
 /* entities and packs are plain rows between hairlines (FR-201): a name, its purpose and its counts */
 .dcards{display:flex;flex-direction:column;border-top:1px solid var(--line)}
-.dcard{display:grid;grid-template-columns:minmax(120px,200px) minmax(0,1fr) auto;align-items:baseline;gap:4px 16px;min-width:0;padding:12px 4px;border-bottom:1px solid var(--line);text-decoration:none;color:inherit;transition:background-color var(--quick) var(--ease)}
+.dcard{display:grid;grid-template-columns:minmax(120px,200px) minmax(0,1fr) auto;align-items:baseline;gap:4px 16px;min-width:0;padding:12px 4px;border-bottom:1px solid var(--line);text-decoration:none;color:inherit}
 .dcard:hover{background:var(--well)}
 @media (max-width:640px){.dcard{grid-template-columns:minmax(0,1fr)}}
 .dcard:hover b{text-decoration:underline}
@@ -1080,14 +1210,6 @@ ol.steps .tag{margin-left:auto}
 .datachip:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 
 /* ---------- brief, Waiting on, lifecycles, requirements and acceptance criteria (behaviour-and-acceptance.md) ---------- */
-.briefcard{display:grid;gap:12px;padding:16px 18px;text-decoration:none;color:inherit;transition:border-color var(--quick) var(--ease)}
-.briefcard:hover{border-color:var(--ink-4)}
-.briefcard:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.briefcard .facts{grid-template-columns:64px minmax(0,1fr);gap:8px 16px}
-.briefcard .facts dd{color:var(--ink-2);line-height:1.5}
-.brief-faces{display:inline-flex;vertical-align:middle;margin-right:6px}
-.brief-faces>*+*{margin-left:-6px}
-.brief-faces .face{box-shadow:0 0 0 2px var(--panel)}
 .briefgroup{margin:48px 0 -18px;padding-top:20px;border-top:1px solid var(--line)}
 .briefgroup .eyebrow{margin-bottom:4px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:11px}
 dl.reqs{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 16px;margin:0}
@@ -1101,15 +1223,12 @@ details.wait>summary::after{content:"";margin-left:4px;width:6px;height:6px;bord
 details.wait[open]>summary::after{transform:rotate(45deg)}
 details.wait>summary:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
 details.wait>summary b{font-weight:600;display:inline-flex;align-items:center;gap:6px}
-.wcounts{display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:auto}
 details.wait>.note{padding:0 16px 10px}
 details.wait>.rows{border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none}
 details.wait .row .name{font-weight:500}
 details.wait .row .tag{min-width:84px;justify-content:center}
 .tag.wk-question{background:#EEF2FF;color:#3730A3}
-.tag.wk-need{background:#FFF6ED;color:var(--recovery)}
 .tag.wk-review{background:#FEF9C3;color:#713F12}
-.tag.wk-confirm{background:#ECFDF3;color:#166534}
 .lc{overflow:hidden;margin:0 0 12px}
 .lcwrap{overflow-x:auto;padding:16px 8px;scrollbar-width:thin}
 .lcwrap:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
@@ -1270,7 +1389,7 @@ html[data-motion=still]{--quick:0ms;--settle:0ms;--lift:0px}
 /* The four parts, as a numbered list (the offer) or as rows to open (the resume). */
 .frparts{display:grid;gap:.5rem;list-style:none;margin:0;padding:0}
 .frparts li{display:flex;align-items:center;gap:.75rem;min-height:2rem}
-.frparts a{display:flex;align-items:center;gap:.75rem;flex:1;min-width:0;padding:.4rem .5rem;margin:-.4rem -.5rem;border-radius:var(--radius-sm);color:inherit;text-decoration:none;transition:background-color var(--quick) var(--ease)}
+.frparts a{display:flex;align-items:center;gap:.75rem;flex:1;min-width:0;padding:.4rem .5rem;margin:-.4rem -.5rem;border-radius:var(--radius-sm);color:inherit;text-decoration:none}
 .frparts a:hover{background:var(--well)}
 .frparts a[aria-current]{font-weight:600}
 .frnum{display:grid;place-items:center;flex:none;width:1.75rem;height:1.75rem;border-radius:50%;background:var(--well);font-size:.8667rem;font-weight:600;color:var(--ink-2)}
@@ -1376,6 +1495,7 @@ a.part:hover{border-color:var(--ink-4);box-shadow:0 2px 8px rgba(18,18,20,.06)}
 .dash-name{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px}
 .dash-name h1{margin:0;font-size:28px}
 .dash-name .lede{margin:0;font-size:15px}
+.ws-frame{margin:20px 0 0}
 .dash{container-type:inline-size;display:grid;gap:14px;margin:0 0 28px}
 .dash-row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:14px}
 .dash-row.top{grid-auto-flow:row;grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
@@ -1391,9 +1511,6 @@ html[data-known] .dash-row.top{grid-template-columns:repeat(3,minmax(0,1fr))}
 .dbig b{font-size:28px;font-weight:650;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dbig span{font-size:12.5px;color:var(--ink-3)}
 .dnote{font-size:12.5px;line-height:1.45;color:var(--ink-3)}
-.dsub{display:grid;gap:2px}
-.dsub b{font-size:13.5px;font-weight:600}
-.dsub span{font-size:12.5px;color:var(--ink-3)}
 .dtile .faces{display:flex;justify-content:flex-start;gap:4px}
 .dtile .faces>*+*{margin-left:0}
 .dtile .faces .face{box-shadow:none}
@@ -1409,12 +1526,6 @@ html[data-known] .dash-row.top{grid-template-columns:repeat(3,minmax(0,1fr))}
 .dlegend li{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .dlegend .key{width:8px;height:8px;border-radius:2px;background:var(--tone)}
 .dlegend b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
-.dbars{display:grid;grid-template-columns:auto minmax(40px,1fr) auto;align-items:center;gap:6px 10px;margin:0;padding:0;list-style:none;font-size:12.5px}
-.dbars li{display:contents}
-.dbars .lbl{color:var(--ink-2)}
-.dbars .track{height:6px;border-radius:999px;background:var(--well);overflow:hidden}
-.dbars .track>i{display:block;height:100%;border-radius:inherit;background:var(--ink)}
-.dbars b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
 /* What it is: the four parts in two rows of two; beside To do, one column in the smaller size. */
 .dparts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 24px}
 .dpart{display:grid;gap:4px;align-content:start;min-width:0}
@@ -1434,7 +1545,7 @@ html[data-known] .dtile.what .dpart .roles{display:none}
 .dtile.todo{padding:16px 0 4px;gap:6px}
 .dtile.todo>.dhead,.dtile.todo>.dnote{padding:0 18px}
 .dtile.todo .rows.todo{margin:0;padding:0;list-style:none}
-.dtile.todo .row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:12px;row-gap:1px;padding:10px 18px;border-top:1px solid var(--line);text-decoration:none;color:inherit;transition:background-color var(--quick) var(--ease)}
+.dtile.todo .row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:12px;row-gap:1px;padding:10px 18px;border-top:1px solid var(--line);text-decoration:none;color:inherit}
 .dtile.todo .row:hover{background:var(--bg)}
 .dtile.todo .row>.pill{grid-row:1 / span 2}
 .dtile.todo .row>.name{grid-column:2;font-size:14px;font-weight:500;line-height:1.35}
@@ -1459,20 +1570,22 @@ html[data-known] .dtile.what .dpart .roles{display:none}
 .going-on-line a:hover{color:var(--ink);text-decoration:underline}
 /* ---------- a deck is a slides app (FR-316): the filmstrip, the current slide fitted whole, nothing to scroll ----------
    The filmstrip's thumbnails are the slides themselves (outputs.js, drawThumbs), 1280 x 720 scaled to 148px wide.
-   Above 760px the page is the window: the filmstrip beside the stage, the slide at the top of the stage right under
-   the page header (which holds the deck's controls, FR-311), and the notes under the stage.
+   Above 760px the page is the window: the slide at the top of the stage right under the page header (which holds the
+   deck's controls, FR-311), with the whole width; the filmstrip across the bottom, scrolling left to right; the notes
+   under it.
    A review keeps its own frame (FR-277). */
 .deckview .out-deck__list{display:flex;flex-direction:row;flex-wrap:nowrap;gap:10px;margin:0;padding:2px 2px 6px;list-style:none;overflow:auto}
 .deckview .out-deck__list li{flex:none}
-.deckview .out-deck__list button{position:relative;display:grid;grid-template-columns:12px 148px;align-items:start;gap:4px;padding:0;border:0;border-radius:0;background:none;color:var(--ink-3);font:inherit;font-size:12px;font-weight:500;text-align:right;cursor:pointer;transition:color var(--quick) var(--ease)}
+.deckview .out-deck__list button{position:relative;display:grid;grid-template-columns:minmax(12px,auto) 148px;align-items:start;gap:4px;padding:0;border:0;border-radius:0;background:none;color:var(--ink-3);font:inherit;font-size:12px;font-weight:500;text-align:right;cursor:pointer;transition:color var(--quick) var(--ease)}
 .deckview .out-deck__list button:hover,.deckview .out-deck__list button[aria-current="true"]{background:none;color:var(--ink)}
 .deckview .out-deck__list button:focus-visible{outline:0}
 .deckview .out-deck__list button:focus-visible .out-thumb{box-shadow:0 0 0 2px var(--focus)}
 .deckview .out-deck__n{padding-top:2px;font-variant-numeric:tabular-nums}
 .deckview .out-deck__t{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.deckview .out-thumb{position:relative;display:block;width:148px;height:83.25px;overflow:hidden;border-radius:5px;background:var(--panel);box-shadow:0 0 0 1px var(--line);transition:box-shadow var(--quick) var(--ease)}
+.deckview .out-thumb{position:relative;display:block;width:148px;height:83.25px;overflow:hidden;content-visibility:auto;contain-intrinsic-size:148px 83.25px;border-radius:5px;background:var(--panel);box-shadow:0 0 0 1px var(--line);transition:box-shadow var(--quick) var(--ease)}
 .deckview .out-deck__list button:hover .out-thumb{box-shadow:0 0 0 1px var(--ink-4)}
 .deckview .out-deck__list button[aria-current="true"] .out-thumb{box-shadow:0 0 0 2px var(--ink)}
+.deckview .out-thumb *{animation:none!important;transition:none!important}
 .deckview .out-thumb>.out-slide{position:absolute;top:0;left:0;transform-origin:0 0;transform:scale(.115625);pointer-events:none}
 .deckview .out-deck__list .q{position:absolute;top:6px;right:6px;z-index:1;width:8px;height:8px;border-radius:50%;background:var(--s-mock);box-shadow:0 0 0 2px var(--panel)}
 .deckview .out-deck__stage{padding:14px;border-radius:0;background:none}
@@ -1489,11 +1602,13 @@ details.pop .out-deck__about-panel{width:440px;max-height:min(70vh,560px);overfl
   html:not(.reviewing) .frame:has(.deckview){height:100vh;height:100dvh;min-height:0}
   html:not(.reviewing) .main:has(.deckview){height:100vh;height:100dvh;min-height:0}
   html:not(.reviewing) .main:has(.deckview)>main.page{flex:1 1 auto;min-height:0;max-width:none;display:flex;flex-direction:column;padding:8px 20px 14px 6px}
+  /* A deck's page bar (FR-503) spans the slides' tighter padding, so it never overhangs the window or the header. */
+  html:not(.reviewing) .main:has(.deckview)>main.page>.pagebar{flex:none;margin:-8px -20px 6px -6px;padding:6px 20px}
   html:not(.reviewing) .main:has(.deckview)>main.page>.hero{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   html:not(.reviewing) .main:has(.deckview)>footer.source{display:none}
   html:not(.reviewing) .deckview{flex:1 1 auto;min-height:0;display:flex}
-  html:not(.reviewing) .deckview>.out-deck{flex:1 1 auto;min-height:0;margin:0;display:grid;grid-template-columns:166px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"list stage" "list notes";gap:12px 8px}
-  html:not(.reviewing) .deckview .out-deck__list{grid-area:list;flex-direction:column;min-height:0;overflow-x:hidden;overflow-y:auto;padding:4px 2px 8px 0}
+  html:not(.reviewing) .deckview>.out-deck{flex:1 1 auto;min-height:0;margin:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;grid-template-areas:"stage" "list" "notes";gap:10px}
+  html:not(.reviewing) .deckview .out-deck__list{grid-area:list;flex-direction:row;min-width:0;overflow-x:auto;overflow-y:hidden;padding:4px 4px 8px;scroll-padding-inline:8px}
   html:not(.reviewing) .deckview .out-deck__stage{grid-area:stage;container-type:size;min-height:0;display:grid;align-items:start;justify-items:center;padding-top:4px}
   html:not(.reviewing) .deckview .out-deck__viewport{width:min(100cqw,calc(100cqh * 1280 / 720))}
   html:not(.reviewing) .deckview .out-deck__notes{grid-area:notes}
@@ -1511,8 +1626,41 @@ details.qgroup>summary .meta{font-size:13px;color:var(--ink-3)}
 details.qgroup>.note{padding:0 16px 10px}
 details.qgroup>.rows.flat{border-bottom:0;border-top:1px solid var(--line)}
 details.qgroup>.rows.flat .row{padding-left:16px;padding-right:16px}
+/* Resolved feedback one step away (FR-479). */
+.resolved-more{margin:4px 0 12px}
+.resolved-more>summary{cursor:pointer;font-size:13px;color:var(--ink-3);padding:4px 0}
+.resolved-more .rows{opacity:.85}
+/* Answers waiting (FR-483): the top of the Open questions page, one line and one Copy prompt for the owner's agent. */
+.qwaiting{display:flex;align-items:center;gap:12px;padding:12px 16px;margin:0 0 16px;animation:qwaiting-in var(--settle) var(--ease) both}
+@keyframes qwaiting-in{from{opacity:0;transform:translateY(var(--lift))}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.qwaiting{animation:none}}
+.qwaiting[hidden]{display:none}
+.qwaiting .qw-icon{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--well);color:var(--ink-2)}
+.qwaiting .qw-icon .si{width:16px;height:16px}
+.qwaiting .qw-text{flex:1 1 auto;min-width:0;margin:0;font-size:14px;line-height:1.45;color:var(--ink)}
+.qwaiting .qw-text .meta{display:block;font-size:12.5px;color:var(--ink-3)}
+.qwaiting .btn{flex:none}
 .qrow{display:grid;gap:8px}
-.qrow .qask{flex:none;font-size:17px;font-weight:600;line-height:1.35;letter-spacing:-.01em;--pipeup-ask-accent:var(--ink);--pipeup-ask-font:var(--sans);--pipeup-ask-radius:8px}
+/* A question with the picture of where it is asked (FR-476): a small screen beside it, never wider than 128px. */
+.qrow.has-pic{grid-template-columns:128px minmax(0,1fr);gap:14px;align-items:start}
+.qrow .qbody{display:grid;gap:8px;min-width:0}
+.qrow .qpic{min-width:0}
+.qrow .qpic>.shot{width:100%;border-radius:6px}
+@media (max-width:560px){.qrow.has-pic{grid-template-columns:72px minmax(0,1fr);gap:10px}}
+/* What a question is about and what happens today (FR-475): plain, under its words. */
+.qabout{margin:0;font-size:14px;line-height:1.5;color:var(--ink-2);max-width:62rem}
+.qabout b{font-weight:600;color:var(--ink)}
+/* A question in place on its page (FR-477), and the moment's mark when a link lands on it. */
+ul.qlinks li.qhere{padding:6px 8px;margin-left:-8px;border-radius:8px;transition:background-color .6s var(--ease)}
+ul.qlinks li.qhere .qask{font-weight:600}
+ul.qlinks li.qhere .qabout{margin-top:2px;font-size:13px}
+.q-here{background:var(--well);box-shadow:0 0 0 2px var(--focus)}
+li.q-here{border-radius:8px}
+li[id^="q-"]{transition:background-color .6s var(--ease),box-shadow .6s var(--ease)}
+.qrow .qask{flex:none;font-size:16px;font-weight:600;line-height:1.4;letter-spacing:-.005em;--inl-size:16px}
+/* The evidence behind a question, beneath it: quiet, never part of the question (FR-443). */
+.qrow .qwhy{margin:-2px 0 0;font-size:13.5px;line-height:1.45;color:var(--ink-3);max-width:62rem}
+.qrow .qwhy code{font-size:12px}
 .qrow .qask .muted{font-size:13px;font-weight:400}
 .qrow .meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:12.5px;color:var(--ink-3)}
 .qrow .meta .btn.link{font-size:12.5px;line-height:18px;padding:0;border:0;background:none;color:var(--ink-3)}
@@ -1536,6 +1684,23 @@ details.qgroup>.rows.flat .row{padding-left:16px;padding-right:16px}
 .side .navgroup[data-open=true] .navhead .count{display:none}
 .side .navitems{display:flex;flex-direction:column;gap:2px}
 .side .navitems .nav{padding-left:22px;font-weight:450}
+/* The specification's documents beneath it (FR-446): one step further in, each with a document's mark, so they read
+   as documents; the chevron at the Specification's end shows or hides them. */
+.side .navitems .nav.navsub{padding-left:38px}
+.side .navnest__row{position:relative}
+.side .navnest__row>.nav{padding-right:30px}
+.side .navnest__toggle{position:absolute;right:4px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:none;color:var(--ink-3);cursor:pointer}
+.side .navnest__toggle:hover{background:var(--well);color:var(--ink)}
+.side .navnest__toggle .si{transition:transform var(--quick) var(--ease)}
+.side .navnest[data-open=true] .navnest__toggle .si{transform:rotate(90deg)}
+.side .navnest__items{display:flex;flex-direction:column;gap:2px}
+.side .navnest[data-open=false] .navnest__items .nav:not([aria-current]){display:none}
+html[data-side=collapsed] .side .navnest__toggle{display:none}
+/* A closed group shows only the entry of the page the reader is on: never the Specification's chevron, and its row
+   only when the Specification is that page. */
+.side .navgroup[data-open=false] .navnest__toggle{display:none}
+.side .navgroup[data-open=false] .navnest__row:not(:has(>.nav[aria-current])){display:none}
+html[data-side=collapsed] .side .navitems .nav.navsub{display:none}
 /* Closed, a group keeps only the current page's entry in view; opening eases the rest in. */
 .side .navgroup[data-open=false] .navitems .nav:not([aria-current]){display:none}
 .side .navitems .nav{transition:background-color var(--quick) var(--ease),color var(--quick) var(--ease),opacity var(--settle) var(--ease)}
@@ -1651,7 +1816,7 @@ html.reviewing .viewer.revstage .stagewrap>.cap{display:none}
 /* Comment shows when comment mode is on. */
 html.reviewing .revbar [data-round-comment][aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 /* Pipeup draws the question and the comment bubbles: in a review they take the page's ink, through its documented options. */
-html.reviewing{--pipeup-accent:#121214;--pipeup-ask-accent:#121214;--pipeup-ask-font:var(--sans);--pipeup-ask-radius:8px}
+html.reviewing{--pipeup-accent:#121214}
 /* ---------- the navigation on a phone (FR-319): a bar with the product's mark and name, no toggle icon; tapping the mark opens every
    place as a sheet over the page (html[data-nav-sheet], app.js initNavSheet), groups open, and the mark closes it again.
    Collapsed or not, the sidebar is the same bar here: the collapse control is for wide screens. ---------- */
@@ -1662,7 +1827,7 @@ html.reviewing{--pipeup-accent:#121214;--pipeup-ask-accent:#121214;--pipeup-ask-
   .side>:not(.side-top),.side .footnav,html[data-side=collapsed] .side .footnav{display:none}
   .side-toggle{display:none}
   .side-top,html[data-side=collapsed] .side-top{flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;min-height:40px;margin:0;padding:0}
-  .side-top>.brand,html[data-side=collapsed] .side-top>.brand{position:relative;flex:none;width:auto;height:auto;padding:4px 8px 4px 4px;border-radius:8px;cursor:pointer;transition:background-color var(--quick) var(--ease)}
+  .side-top>.brand,html[data-side=collapsed] .side-top>.brand{position:relative;flex:none;width:auto;height:auto;padding:4px 8px 4px 4px;border-radius:8px;cursor:pointer}
   .side-top>.brand:is(:hover,:focus-visible),html[data-nav-sheet] .side-top>.brand{background:var(--well)}
   html[data-side=collapsed] .side :is(.lbl,.count,.brand>span:last-child){position:static;width:auto;height:auto;overflow:hidden;clip-path:none}
   /* no toggle icon on a phone: the mark and the name are the bar */
@@ -1691,11 +1856,1249 @@ html.reviewing{--pipeup-accent:#121214;--pipeup-ask-accent:#121214;--pipeup-ask-
   .side-top .barcrumbs{display:flex;align-items:center;gap:10px;flex:1 1 auto;min-width:0;overflow:hidden}
   .side-top .barcrumbs::before{content:"";flex:none;width:1px;height:18px;background:var(--line-2)}
   .side-top .barcrumbs:empty{display:none}
-  .barcrumbs nav{min-width:0}
+  .barcrumbs nav{flex:1 1 0;min-width:0;max-width:100%}
   .barcrumbs .crumbs{flex-wrap:nowrap;white-space:nowrap;font-size:13px}
   html[data-crumbs-bar] .side .brand>span:last-child{display:none}
   html[data-crumbs-bar] .side-top>.brand{padding-right:4px}
   html[data-nav-sheet] .side-top .barcrumbs{display:none}
   html[data-nav-sheet][data-crumbs-bar] .side .brand>span:last-child{display:block}
   .pagehead[data-empty]{display:none}
+  html:not(.reviewing) .frame>.main>.pagehead[data-empty-strip]{min-height:0;height:0;padding:0;border:0;overflow:visible}
 }
+/* The specification as a written document (FR-361): contents, an executive overview with its facts and numbers,
+   requirement tables per journey with the answer in the last column, figures beside the market's words. */
+.spec-toc{margin:18px 0 8px;padding:14px 18px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.spec-toc b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);margin-bottom:6px}
+.spec-toc ol{margin:0;padding-left:22px;columns:2;column-gap:32px}
+.spec-toc li{margin:2px 0;break-inside:avoid}
+.spec-toc .spec-toc__app{list-style:none;margin-left:-22px;color:var(--ink-3)}
+.spec-exec .spec-exec__lead{font-size:20px;font-weight:600;line-height:1.35;color:var(--ink);margin:0 0 6px}
+.spec-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 20px;margin:14px 0 0}
+.spec-facts>div{padding-top:8px;border-top:1px solid var(--line-2)}
+.spec-facts dt{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3)}
+.spec-facts dd{margin:4px 0 0}
+.spec-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0 0;padding:0;list-style:none}
+.spec-kpis li{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.spec-kpis b{font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--ink)}
+.spec-kpis b small{font-size:14px;font-weight:500;color:var(--ink-3)}
+.spec-kpis span{font-size:13px;color:var(--ink-3)}
+.spec-tbl td{vertical-align:top}
+.spec-reqs td:first-child{white-space:nowrap}
+.spec-reqs td:nth-child(2){min-width:280px}
+.spec-reqs td:nth-child(4){min-width:140px}
+.spec-reqs td:last-child{min-width:190px}
+.spec-reqs .reqask{margin-top:0}
+.spec-ac{display:inline-flex;align-items:center;gap:4px;margin:0 8px 4px 0;white-space:nowrap}
+.spec-ac code{font-size:11px}
+.spec-proof{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;font-size:10px;color:var(--ink-4);border:1px solid var(--line-2)}
+.spec-proof--pass{background:#1f7a4d;border-color:#1f7a4d;color:#fff}
+.spec-proof--fail{background:#b3261e;border-color:#b3261e;color:#fff}
+.spec-build{margin:8px 0 18px}
+.spec-build>summary{cursor:pointer;color:var(--ink-3);font-size:13px}
+.spec-build>.pfsteps{margin-top:10px}
+.spec-ctx{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:14px 0 22px}
+.spec-ctx:has(.spec-chart){grid-template-columns:minmax(0,5fr) minmax(0,6fr);column-gap:28px;align-items:start}
+.spec-ctx:has(.spec-chart)>h3{grid-column:1 / -1}
+.spec-chart{padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+@media (max-width:900px){.spec-facts,.spec-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.spec-toc ol{columns:1}.spec-ctx:has(.spec-chart){grid-template-columns:minmax(0,1fr)}}
+.spec-sec>h2{font-size:24px;font-weight:650;letter-spacing:-.015em;line-height:1.25;margin-top:34px;color:var(--ink)}
+.spec-num{color:var(--ink-3);font-variant-numeric:tabular-nums;margin-right:4px}
+.spec-toc a{color:var(--ink);text-decoration:none}
+.spec-toc a:hover{text-decoration:underline}
+.prose .spec-kpis,.prose .spec-facts{padding-left:0;margin-left:0}
+.prose .spec-kpis li{margin:0}
+
+
+/* ---------- the specification as a document (FR-362) ----------
+   A page of paper (US Letter, 1 in margins) on the desk, set like a word processor's default document: Arial 11 pt
+   body, Title 26 pt, Heading 1 20 pt, Heading 2 16 pt, Heading 3 14 pt grey; plain ruled tables; lists as lists.
+   The site's cards, rows and pills inside it lose their chrome, and print gives the page alone. */
+.docsheet{--doc-ink:#202124;--doc-ink-2:#5f6368;--doc-rule:#dadce0;--doc-head:#f1f3f4;--doc-link:#1155cc;
+  box-sizing:border-box;width:min(100%,8.5in);margin:24px auto 32px;padding:.75in .55in;background:#fff;color:var(--doc-ink);
+  box-shadow:0 1px 3px rgba(60,64,67,.15),0 4px 12px rgba(60,64,67,.12);border-radius:2px;
+  font-family:Arial,"Helvetica Neue",Helvetica,sans-serif;font-size:11pt;line-height:1.5;color-scheme:light}
+.docsheet *{font-family:inherit}
+.docsheet code{font-family:"Roboto Mono","SF Mono",Menlo,monospace;font-size:9.5pt;background:none;padding:0;color:var(--doc-ink)}
+.docsheet a{color:var(--doc-link);text-decoration:underline}
+.docsheet p,.docsheet li,.docsheet dd,.docsheet td{color:var(--doc-ink);font-size:11pt;line-height:1.5}
+.docsheet .docsheet__head{margin:0 0 18pt}
+.docsheet .docsheet__kicker{margin:0;font-size:11pt;color:var(--doc-ink-2)}
+.docsheet .docsheet__title{margin:2pt 0 3pt;font-size:26pt;font-weight:400;line-height:1.2;letter-spacing:0;color:var(--doc-ink)}
+.docsheet .docsheet__subtitle{margin:0;font-size:15pt;color:var(--doc-ink-2)}
+/* Headings: Heading 1 for the numbered sections and appendices, Heading 2 for their parts, Heading 3 below */
+.docsheet .section{display:block;margin:0;padding:0;border:0}
+.docsheet .section h2,.docsheet .spec-sec>h2{margin:20pt 0 6pt;font-size:20pt;font-weight:400;line-height:1.25;letter-spacing:0;color:var(--doc-ink)}
+.docsheet .section h3,.docsheet .spec-ctx>h3{margin:18pt 0 4pt;font-size:16pt;font-weight:400;line-height:1.3;color:var(--doc-ink)}
+.docsheet h4{margin:14pt 0 4pt;font-size:14pt;font-weight:400;color:#434343}
+.docsheet .section>p{margin:0 0 8pt;color:var(--doc-ink)}
+.docsheet .section .n{display:none}
+.docsheet .spec-num{color:var(--doc-ink)}
+.docsheet .section h3 a{color:var(--doc-ink);text-decoration:none}
+/* the document's facts and contents */
+.docsheet .protocard{margin:0 0 12pt;padding:0;border:0;background:none;box-shadow:none}
+.docsheet .protocard .body{padding:0;display:block}
+.docsheet .protocard .name,.docsheet .protocard .note{display:block;font-size:9pt;line-height:1.45;color:var(--doc-ink-2)}
+.docsheet .protocard .tag{background:none;padding:0;color:#b3261e;font-size:9pt}
+.docsheet .spec-toc{margin:0 0 6pt;padding:0;border:0;background:none}
+.docsheet .spec-toc b{font-size:11pt;letter-spacing:0;text-transform:none;color:var(--doc-ink);font-weight:700}
+.docsheet .spec-toc ol{columns:1;padding-left:20pt}
+.docsheet .spec-toc a{color:var(--doc-link);text-decoration:underline}
+.docsheet .spec-toc .spec-toc__app{margin-left:-20pt}
+/* the executive overview */
+.docsheet .spec-exec .spec-exec__lead{display:none}
+.docsheet .spec-facts{display:block;margin:8pt 0}
+.docsheet .spec-facts>div{padding:0;border:0;margin:0 0 4pt}
+.docsheet .spec-facts dt{display:inline;font-size:11pt;font-weight:700;letter-spacing:0;text-transform:none;color:var(--doc-ink)}
+.docsheet .spec-facts dt::after{content:": "}
+.docsheet .spec-facts dd{display:inline;margin:0}
+.docsheet .spec-kpis{display:table;width:100%;border-collapse:collapse;margin:10pt 0 0}
+.docsheet .spec-kpis li{display:table-cell;width:25%;padding:6pt 8pt;border:1px solid var(--doc-rule);border-radius:0;background:none;text-align:left}
+.docsheet .spec-kpis b{display:block;font-size:18pt;font-weight:400;color:var(--doc-ink)}
+.docsheet .spec-kpis b small{font-size:11pt;color:var(--doc-ink-2)}
+.docsheet .spec-kpis span{font-size:9pt;color:var(--doc-ink-2)}
+/* tables: ruled, a grey header row, nothing else */
+.docsheet .tablewrap{overflow:visible;margin:6pt 0 10pt;border:0;border-radius:0;background:none;box-shadow:none}
+.docsheet table,.docsheet .tbl{width:100%;border-collapse:collapse;font-size:10pt}
+/* A table on the paper never runs past it: a long word or path breaks before the page would scroll sideways. */
+.docsheet .tbl :is(th,td){overflow-wrap:anywhere}
+@media (max-width:760px){.docsheet .tbl{display:block;max-width:100%;overflow-x:auto}}
+.docsheet .tbl th,.docsheet .tbl td{padding:5pt 6pt;border:1px solid var(--doc-rule);text-align:left;vertical-align:top;font-size:10pt;line-height:1.4;color:var(--doc-ink);background:none}
+.docsheet .tbl thead th{background:var(--doc-head);font-weight:700;font-size:10pt;letter-spacing:0;text-transform:none;color:var(--doc-ink)}
+.docsheet .tbl tr{break-inside:avoid}
+.docsheet .tbl tr:last-child>*{border-bottom:1px solid var(--doc-rule)}
+.docsheet .spec-reqs td:nth-child(2){min-width:0}
+.docsheet .tbl td:first-child code{white-space:nowrap}
+.docsheet .spec-reqs td:last-child{min-width:150px}
+/* the site's rows and cards read as a plain list or a plain block */
+.docsheet ul.rows{display:block;margin:4pt 0 10pt;padding-left:20pt;list-style:disc;border:0;background:none;box-shadow:none}
+.docsheet ul.rows>li{display:list-item;margin:0 0 3pt;padding:0;border:0}
+.docsheet ul.rows .row{display:inline;padding:0;border:0;background:none;color:var(--doc-ink);text-decoration:none}
+.docsheet ul.rows .row>*{display:inline;margin-right:4pt}
+.docsheet ul.rows .name{font-weight:700}
+.docsheet ul.rows .meta{color:var(--doc-ink)}
+.docsheet .rows .tag,.docsheet .pill,.docsheet .tag{display:inline;padding:0;border:0;border-radius:0;background:none;font-size:inherit;font-weight:700;color:var(--doc-ink)}
+.docsheet .pill::before{display:none}
+.docsheet .who img,.docsheet .who svg,.docsheet .face{display:none}
+.docsheet .card{border:0;border-radius:0;background:none;box-shadow:none;margin:6pt 0}
+.docsheet .card .bar{padding:0;border:0;background:none}
+.docsheet .card .bar .name{font-size:12pt;font-weight:700}
+.docsheet .card .body.pad,.docsheet .card .body{padding:0}
+.docsheet .prose{max-width:none}
+.docsheet .prose h3{font-size:14pt;font-weight:400;margin:12pt 0 4pt}
+.docsheet .clar{display:inline;padding:0;background:none;border:0;color:#b3261e}
+.docsheet .clar b{color:#b3261e}
+.docsheet .empty{padding:0;border:0;background:none;text-align:left}
+.docsheet .spec-chart{border-color:var(--doc-rule);border-radius:0}
+.docsheet .spec-build>summary{color:var(--doc-ink-2);font-size:10pt}
+.docsheet .reqask{margin:0}
+.docsheet .spec-proof{width:12pt;height:12pt}
+.docsheet-after{width:min(100%,8.5in);margin:0 auto 40px}
+@media (max-width:900px){.docsheet{padding:32px 24px;margin:12px auto}}
+/* dark: the page stays paper, as a printed sheet would */
+@media print{
+  @page{size:letter;margin:1in}
+  html,body,.main,.page{background:#fff!important}
+  .crumbs,.pagehead,.docsheet-after,.agent,.about,.hero-act,.reqask,.spec-build,.out-spec-progress,pipeup-root,[data-pipeup-ignore]:not(.docsheet *){display:none!important}
+  .main>:not(.page):not(.docsheet):not(:has(.docsheet)){display:none!important}
+  .docsheet{width:auto;margin:0;padding:0;box-shadow:none;border-radius:0}
+  .docsheet .spec-sec>h2{break-after:avoid}
+  .docsheet .section h3{break-after:avoid}
+  .docsheet .spec-reqs th:last-child,.docsheet .spec-reqs td:last-child{display:none}
+  .docsheet a{color:var(--doc-ink);text-decoration:none}
+  .docsheet .tablewrap{break-inside:auto}
+}
+/* Requirements as blocks (FR-363): the requirement across the page, its id, step and answer on one line above it,
+   its acceptance criteria written out below, each with its proof and its own anchor. */
+.spec-reqs-list{display:flex;flex-direction:column;gap:14px;margin:8px 0 14px}
+.spec-req{padding:12px 0 14px;border-top:1px solid var(--line)}
+.spec-req:target,.spec-req__acs li:target{background:color-mix(in srgb,#fbbc04 18%,transparent)}
+.spec-req__meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13px;color:var(--ink-3)}
+.spec-req__id{font-weight:600;color:var(--ink-2)}
+.spec-req__where a{color:inherit}
+.spec-req__ask{margin:0 0 6px;--inl-size:14px}
+.spec-req__ask .reqask{margin:0}
+.spec-req__ask .reqask .note{display:none}
+.spec-req__text{margin:2px 0 6px;font-size:15px;line-height:1.55;font-weight:500;color:var(--ink);max-width:none}
+.spec-req__acs{margin:0;padding:0 0 0 2px;list-style:none;display:flex;flex-direction:column;gap:6px}
+.spec-req__acs li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;align-items:start;font-size:13px;line-height:1.5;color:var(--ink-2)}
+.spec-req__acs li code{font-size:11px;color:var(--ink-3);margin-right:4px}
+.spec-req__acs .spec-proof{margin-top:2px}
+.docsheet .spec-req{border-top-color:var(--doc-rule)}
+.docsheet .spec-req__meta{font-size:9pt;color:var(--doc-ink-2)}
+.docsheet .spec-req__id{color:var(--doc-ink);font-size:9.5pt}
+.docsheet .spec-req__text{font-size:11.5pt;font-weight:700;color:var(--doc-ink);line-height:1.45}
+.docsheet .spec-req__acs li{font-size:10pt;color:var(--doc-ink)}
+.docsheet .spec-req__acs li code{font-size:8.5pt;color:var(--doc-ink-2)}
+/* market figures run the page's width, under their words, so labels never squeeze */
+.docsheet .spec-ctx:has(.spec-chart){grid-template-columns:minmax(0,1fr)}
+.docsheet .spec-ctx .spec-chart{margin-top:4pt}
+@media print{.spec-req{break-inside:avoid}.spec-req__ask{display:none}}
+.spec-req__meta{flex-wrap:wrap}
+.spec-req__where{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spec-req__ask{flex:none;max-width:100%}
+.docsheet .section h3+.pill{display:block;margin:-2pt 0 4pt;font-weight:400;font-size:9pt;color:var(--doc-ink-2)}
+.spec-req__id{white-space:nowrap;flex:none}
+.docsheet .prose .clar{display:block;margin:4pt 0}
+/* acceptance criteria as pills in the requirement's block; their words on hover and focus (FR-363) */
+.spec-req__acs{flex-direction:row;flex-wrap:wrap;gap:6px;padding:0}
+.spec-req__acs .spec-acpill{display:inline-flex;grid-template-columns:none;align-items:center;gap:5px;padding:2px 9px 2px 4px;border:1px solid var(--line-2);border-radius:999px;background:var(--panel);font-size:12px;cursor:help;transition:border-color var(--quick) var(--ease),background-color var(--quick) var(--ease)}
+.spec-req__acs .spec-acpill:is(:hover,:focus-visible){border-color:var(--ink-3);background:var(--well)}
+.spec-req__acs .spec-acpill code{font-size:11px;margin:0;color:var(--ink-2)}
+.spec-req__acs .spec-acpill .spec-proof{margin:0;width:14px;height:14px;font-size:9px}
+.docsheet .spec-req__acs .spec-acpill{border-color:var(--doc-rule);background:#fff}
+.docsheet .spec-req__acs .spec-acpill code{font-size:8.5pt;color:var(--doc-ink)}
+/* ---------- Start here (FR-364, FR-365, FR-367, FR-368): the idea at a glance, the reader's part in three steps,
+   what they have seen; then the workspace's status as one dense view (FR-369), folded for a visitor ---------- */
+.ws{display:flex;flex-direction:column;gap:20px}
+html:not([data-owner]) .owner-only{display:none!important}
+.ws-visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ws-h{margin:0;font-size:16px;font-weight:650;color:var(--ink)}
+.ws-start{display:flex;flex-direction:column;gap:16px}
+.ws-title{display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px}
+.ws-title>h1{margin:0;flex:none}
+.ws-idea{flex:1 1 320px;margin:0;max-width:60ch;padding-left:24px;border-left:1px solid var(--line-2);font-size:16px;line-height:1.45;font-weight:500;color:var(--ink);text-wrap:pretty}
+@media (max-width:760px){.ws-idea{flex-basis:100%;padding-left:0;border-left:0}}
+/* FR-510: one strip under the name: the personas, the review's replies, and Share at the far right */
+.ws-strip{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px 20px;margin:0 0 28px;padding-top:16px;border-top:1px solid var(--line)}
+.ws-strip>.ws-share:first-child:last-child,.ws-strip>.ws-for:nth-last-child(2):first-child+.ws-share{grid-column:3}
+@media (max-width:760px){.ws-strip{display:flex;flex-wrap:wrap}.ws-strip>.ws-req.ws-req{flex-basis:100%;padding-left:0;border-left:0}}
+.ws-for{display:inline-flex;align-items:center;gap:10px;font-size:13px;color:var(--ink-2);text-decoration:none}
+a.ws-for:hover .ws-for__lbl{color:var(--ink);text-decoration:underline}
+.ws-faces{display:inline-flex}
+.ws-person+.ws-person{margin-left:-8px}
+.ws-person .face{width:30px;height:30px;box-shadow:0 0 0 2px var(--panel)}
+.ws-strip>.ws-req{margin:0;align-items:center;padding-left:20px;border-left:1px solid var(--line-2)}
+.ws-strip>.ws-share{margin:0 0 0 auto;justify-self:end}
+.ws-ring{width:20px;height:20px;flex:none}
+.ws-ring circle,.wz-ring circle{fill:none;stroke-width:3}
+/* FR-511: the review as a readiness measure: a ring in the popover (32px) and in the compact row (18px) */
+.wz-ring{width:32px;height:32px;display:block}
+.wz-ring--s{width:18px;height:18px;min-width:18px;flex:none}
+.wzx-s:has(>.wz-ring){flex:none}
+.ws-ring__track,.wz-ring .ws-ring__track{stroke:var(--line-2)}
+.ws-ring__fill{stroke:var(--s-ready);stroke-linecap:round}
+.ws-total{margin:0 6px 0 0;font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.ws-total b{color:var(--ink)}
+.ws-steps{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,5fr) minmax(0,18fr);gap:28px}
+.ws-step{position:relative;display:flex;flex-direction:column;gap:10px;min-width:0}
+.ws-step__head{display:flex;align-items:center;gap:8px}
+.ws-step__head h3{margin:0;font-size:15px;font-weight:600;color:var(--ink)}
+.ws-step__n,.ws-step__done{display:grid;place-items:center;width:22px;height:22px;flex:none;border-radius:30%;corner-shape:squircle;background:var(--ink);color:var(--bg);font-size:12px;font-weight:700}
+.ws-step__done{display:none;background:#1f7a4d;color:#fff}
+.ws-step[data-seen] .ws-step__n{display:none}
+.ws-step[data-seen] .ws-step__done{display:grid}
+.ws-step__min{font-size:12px;color:var(--ink-3);white-space:nowrap}
+.ws-step__go{display:inline-flex;align-items:center;align-self:flex-start;gap:5px;font-size:13px;font-weight:600;color:var(--ink);text-decoration:none}
+.ws-step__go:hover{text-decoration:underline}
+.ws-step__go>.si{width:12px;height:12px;opacity:.6}
+/* FR-370: each step shows the work itself, on the stage: the brief's first page, the prototype's opening screen, covers */
+/* FR-377: the work sits on the page itself, no well around it; pointing at it lifts the work, never adds a box */
+.ws-pic{position:relative;display:grid;place-items:center;height:156px;padding:6px 0}
+.ws-pic>.shot{width:100%;max-width:260px}
+.ws-pic>.sheet,.ws-thumb>.sheet{height:100%;font-size:inherit}
+.ws-thumb .sheet-page>.face{width:16px;height:16px;margin-bottom:3px}
+.ws-pic>:not(.ws-pic__go),.ws-thumb>*{transition:transform var(--settle) var(--ease),box-shadow var(--settle) var(--ease)}
+.ws-pic:hover>:not(.ws-pic__go),.ws-out:hover .ws-thumb:not(.ws-fan)>*{box-shadow:var(--shadow-work-lift);transform:translateY(-3px)}
+/* In a fan the holder of each card is invisible and keeps its tilt; the card itself takes the lift's shadow. */
+.ws-fan__card>:is(.sheet,.shot){transition:box-shadow var(--settle) var(--ease)}
+.ws-out:hover .ws-fan__card>:is(.sheet,.shot){box-shadow:var(--shadow-work-lift)}
+.ws-outs{margin:0;padding:0;list-style:none;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:14px 10px}
+.ws-pic__go{position:absolute;inset:0;border-radius:inherit}
+.ws-out{position:relative;display:flex;flex-direction:column;gap:5px;border-radius:10px}
+.ws-out__t a{display:block;font-size:13px;font-weight:500;line-height:1.3;color:var(--ink);text-decoration:none}
+.ws-thumb{display:grid;place-items:center;height:96px;padding:6px 0}
+.ws-thumb>.shot{width:100%}
+.ws-out:hover .ws-out__t a{text-decoration:underline}
+.ws-out__t{min-width:0}
+.ws-out__state{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--accent,#2563eb);overflow:hidden;text-indent:20px;white-space:nowrap;font-size:0}
+.ws-out[data-seen] .ws-out__state{background:transparent}
+.ws-progress{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 20px;font-size:12px;color:var(--ink-3)}
+.ws-more a{color:var(--ink-2)}
+.ws-more small{color:var(--ink-3);font-variant-numeric:tabular-nums}
+.ws-more small b{font-weight:600;color:inherit}
+.ws-meter{display:inline-flex;align-items:center;gap:8px}
+.ws-meter__bar{width:96px;height:4px;border-radius:99px;background:var(--well);overflow:hidden}
+.ws-meter__bar i{display:block;height:100%;background:var(--ink);border-radius:99px;transition:width var(--settle) var(--ease)}
+.ws-meter b{color:var(--ink);font-variant-numeric:tabular-nums}
+/* the status, folded */
+/* the dense view (FR-369): label, number, a word-sized graphic, a note; hairlines only */
+.ws-status{padding-top:14px;border-top:1px solid var(--line)}
+/* The compact row at the top, under the header (FR-488); the foot keeps To do, and no line when it shows nothing. */
+.wz-g>[data-qhist]{display:flex;flex:1 1 auto;min-width:0;max-width:140px}
+.wz-g>[data-qhist]>.wz-bar{width:100%}
+.wz-bar>i[data-tone=hold]{--tone:var(--ink)}
+.wz-bar>i[data-tone=later]{--tone:var(--line-2)}
+/* The compact row as a band tucked under the header (FR-488): flush with the page's edges, the title below it. */
+.ws-band{margin:-36px -32px 22px;padding:6px 20px;border-bottom:1px solid var(--line)}
+.ws-band>.wzx{margin:0}
+.ws-band .wzx-row{margin:0;padding:6px 12px;border-radius:8px}
+.ws-band .wzx-body{left:0;right:0;width:auto;max-width:880px}
+/* In the header the row can be short (a new project draws little), so its dropdown keeps a width of its own, ending under the row's right edge. */
+.ws-band--head .wzx-body{left:auto;right:0;width:min(640px,calc(100vw - 32px))}
+@media (max-width:760px){.ws-band{margin:-24px -16px 18px;padding:6px 4px}}
+.ws-status:not(:has(>:not([hidden]))){display:none}
+/* The compact row (FR-485 to FR-487): the gauge first and largest, then each measure as its picture alone; choosing
+   it opens the larger view in place. */
+.gauge{display:inline-flex;align-items:center;gap:6px}
+.gauge svg{width:40px;height:24px;overflow:visible}
+.gauge b{font-size:13px;font-weight:600;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.gauge--lg svg{width:64px;height:38px}.gauge--lg b{font-size:15px}
+.g-track,.g-fill{fill:none;stroke-width:5;stroke-linecap:round}
+.g-track{stroke:var(--line)}
+.g-fill{stroke:var(--s-mock)}
+.gauge[data-verdict=first-slice] .g-fill{stroke:var(--s-draft)}
+.gauge[data-verdict=ready] .g-fill{stroke:var(--s-ready)}
+.g-needle{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.g-hub{fill:var(--ink)}
+.wzx{margin:14px 0 4px;position:relative}
+.wzx-row{display:flex;align-items:center;gap:22px;padding:8px 12px;margin:0 -12px;border-radius:12px;cursor:pointer;list-style:none;transition:background var(--quick) var(--ease)}
+.wzx-row::-webkit-details-marker{display:none}
+.wzx-row:hover{background:var(--well)}
+.wzx-row:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.wzx-sparks{display:flex;align-items:center;gap:22px;min-width:0;flex:1 1 auto}
+.wzx-s{display:inline-flex;align-items:center;min-height:20px;flex:none}
+.wzx-s .wz-ticks{gap:1.5px}.wzx-s .wz-tick{width:4px;height:14px}
+.wzx-s .wz-bar{width:72px;height:14px}
+.wzx-s .wz-spark svg{width:72px}
+.wzx-s .wz-cols>i{width:4px}
+.wzx-s[data-attn=warn] .wz-bar{box-shadow:0 0 0 1.5px var(--s-mock)}
+.wzx-s[data-attn=warn] .wz-bar>i[data-tone=pass]{--tone:var(--s-mock)}
+.wzx-s[data-attn=fail] .wz-bar{box-shadow:0 0 0 1.5px var(--ink-2)}
+.wzx-none{display:block;width:16px;height:2px;border-radius:1px;background:var(--line-2)}
+.wzx-more{flex:none;margin-left:auto;color:var(--ink-3);display:grid;place-items:center;transition:transform var(--quick) var(--ease)}
+.wzx-more .si{width:16px;height:16px}
+.wzx[open] .wzx-more{transform:rotate(180deg)}
+.wzx[open]>.wzx-row{background:var(--well)}
+.wzx-body>.rd{margin:0;padding:0;box-shadow:none;background:none}
+/* Opened, the larger view is a popover under the row (FR-487): over the page, never pushing it down. */
+.wzx-body{box-sizing:border-box;position:absolute;top:calc(100% + 6px);left:-12px;z-index:var(--z-act);width:min(780px,calc(100vw - 32px));max-height:calc(100vh - 160px);overflow:auto;padding:16px 18px;border-radius:12px;background:var(--panel);box-shadow:var(--shadow-work-lift),0 12px 32px rgba(18,18,20,.14)}
+/* The dial in the header bar (FR-501): the dial alone; its popover opens under it, from the right. */
+.headstatus{display:inline-flex;align-items:center;margin-left:6px}
+.wzx--head{margin:0}
+.wzx--head>.wzx-row{margin:0;padding:3px 8px;border-radius:8px;gap:0}
+.wzx--head .wzx-body{position:fixed;z-index:var(--z-toast);left:auto;right:16px;top:64px;max-height:calc(100vh - 96px);text-align:left}
+.wzx-body>.wz{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.wzx-body .wz{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.wzx-body .wz-cell{overflow:visible}
+@media (prefers-reduced-motion:no-preference){.wzx[open]>.wzx-body{animation:wzx-in var(--settle) var(--ease)}}
+@keyframes wzx-in{from{opacity:0;transform:translateY(var(--lift))}to{opacity:1;transform:none}}
+@media (max-width:640px){.wzx-row{gap:14px;align-items:flex-start}.wzx-sparks{gap:10px 14px;flex-wrap:wrap}}
+.wz{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:20px 28px;margin-top:12px;font-size:12px;color:var(--ink-3)}
+.wz-cell{display:flex;flex-direction:column;gap:4px;min-width:0}
+.wz-cell .wz-n{font-size:24px;line-height:1;font-weight:650;letter-spacing:-.01em;color:var(--ink);font-variant-numeric:tabular-nums}
+.wz-cell .wz-n small{font-size:12px;font-weight:500;color:var(--ink-3)}
+.wz-word{color:var(--ink-3);text-decoration:none}
+.wz-cell:hover .wz-word{color:var(--ink);text-decoration:underline}
+.wz-g{display:flex;align-items:center;min-height:20px}
+.wz-pic{display:inline-flex;align-items:flex-end;vertical-align:middle}
+.wz-ticks{display:inline-flex;gap:2px;align-items:center}
+.wz-tick{display:block;width:6px;height:16px;border-radius:1px;background:var(--tone,var(--line-2))}
+.wz-tick:hover{outline:2px solid var(--ink);outline-offset:1px}
+.wz-tick[data-tone=ready],.wz-bar>i[data-tone=pass]{--tone:var(--s-ready)}
+.wz-tick[data-tone=draft]{--tone:var(--s-draft)}
+.wz-tick[data-tone=mock]{--tone:var(--s-mock)}
+.wz-tick[data-tone=placeholder]{--tone:var(--s-placeholder)}
+.wz-bar>i[data-tone=fail]{--tone:#DC2626}
+.wz-bar>i[data-tone=untested]{--tone:var(--line-2)}
+.wz-bar{display:flex;width:100%;max-width:140px;height:6px;border-radius:2px;overflow:hidden;background:var(--well)}
+.wz-bar>i{display:block;height:100%;background:var(--tone)}
+.wz-cols{gap:2px;height:18px}
+.wz-cols{max-width:100%}
+.wz-cols>i{display:block;width:6px;flex:0 1 6px;min-width:2px;background:var(--ink-3);border-radius:1px 1px 0 0}
+.wz-spark svg{width:110px;height:18px;overflow:visible}
+.wz-spark polyline{fill:none;stroke:var(--ink-2);stroke-width:1.2;vector-effect:non-scaling-stroke}
+.wz-spark circle{fill:#DC2626}
+.wz-qhist polyline.done{stroke:var(--s-ready);stroke-dasharray:2 2}
+.wz-delta{display:block;margin-top:2px;font-size:11.5px;color:var(--ink-3)}.wz-delta[data-dir=down]{color:var(--s-ready)}.wz-delta[data-dir=up]{color:#B3261E}
+/* Is it ready to build (FR-452 to FR-454): the verdict, its meter, the conditions and what can be built now. */
+.rd{margin:16px 0 4px;padding:14px 16px;border-radius:12px;background:var(--panel);box-shadow:0 0 0 1px var(--line)}
+.rd-head{display:flex;align-items:center;gap:12px}
+.rd-word{font-size:17px;font-weight:600;letter-spacing:-.005em}
+.rd[data-verdict=ready] .rd-word{color:var(--s-ready)}.rd[data-verdict=first-slice] .rd-word{color:var(--s-draft)}
+.rd-meter{display:flex;gap:3px}.rd-meter i{width:22px;height:8px;border-radius:4px;background:var(--line-2)}.rd-meter i[data-met]{background:var(--s-ready)}
+.rd-count{margin-left:auto;font-size:12.5px;color:var(--ink-3)}
+.rd-gates{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 20px;font-size:13px}
+.rd-gates li{display:grid;grid-template-columns:16px minmax(0,1fr);gap:8px;align-items:start;color:var(--ink-2)}
+.rd-gates li .si{width:16px;height:16px;margin-top:2px;color:var(--ink-4)}.rd-gates li[data-met] .si{color:var(--s-ready)}
+.rd-gates a{color:inherit;text-decoration:none}.rd-gates a:hover .rd-label{text-decoration:underline}
+.rd-label{display:block;color:var(--ink)}.rd-detail{display:block;font-size:12px;color:var(--ink-3)}
+.rd-gates li[data-met] .rd-label{color:var(--ink-2)}
+.rd-now{margin:10px 0 0;font-size:13px;color:var(--ink-2)}
+/* Not yet buildable (FR-480): each journey with why, one line each; the reasons link to where they are fixed. */
+.rd-held{margin:10px 0 0;font-size:13px;color:var(--ink-2)}
+.rd-held>summary{cursor:pointer;padding:2px 0}
+.rd-held>summary .n{color:var(--ink-3);margin-left:4px}
+.rd-held ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}
+.rd-held li{display:grid;grid-template-columns:minmax(10rem,16rem) minmax(0,1fr);gap:12px;align-items:baseline}
+.rd-held .rd-j{min-width:0}
+.rd-held .rd-why{color:var(--ink-3)}
+.rd-held a{color:inherit;text-underline-offset:2px}
+@media (max-width:640px){.rd-held li{grid-template-columns:1fr;gap:0}}
+.wz-flag{align-self:flex-start;padding:1px 6px;border-radius:99px;background:color-mix(in srgb,#b45309 14%,transparent);color:#b45309;font-size:11px}
+.wz-todoline{font-size:13px;color:var(--ink-2)}
+.wz-todoline ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:4px 20px}
+.wz-todoline a{color:var(--ink)}
+.wz-verb{margin-right:4px;font-size:11px;font-weight:650;letter-spacing:.03em;text-transform:uppercase;color:var(--ink-3)}
+.wz-verb.todo-question{color:#b45309}
+.wz-meta{color:var(--ink-3)}
+@media (max-width:900px){.ws-steps{grid-template-columns:minmax(0,1fr)}.ws-outs{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.wz{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* the sidebar: a quiet dot on what this reader has not opened yet */
+.side a.nav.is-unseen .lbl::after{content:"";display:inline-block;width:6px;height:6px;margin-left:6px;vertical-align:middle;border-radius:50%;background:var(--focus,#2f6feb)}
+
+
+/* ---------- FR-370: show first, words on demand ---------- */
+/* The sidebar: the owner's groups, or a visitor's plain names; one of the two shows. */
+.side>:is(.ownernav,.visitornav){display:contents}
+html:not([data-owner]) .side>.ownernav,html[data-owner] .side>.visitornav{display:none!important}
+@media (max-width:760px){html:not([data-nav-sheet]) .side>:is(.ownernav,.visitornav){display:none}html[data-nav-sheet] .side>:is(.ownernav,.visitornav){display:contents}html[data-nav-sheet] .side>:is(.ownernav,.visitornav)>.nav{display:flex}html[data-nav-sheet] .side>.ownernav>.navgroup{display:flex}}
+/* The brief as a document (FR-362, FR-370): at a glance is its first table, the people with small faces. */
+.docsheet .glance{margin:0 0 16pt}
+.docsheet .glance caption{caption-side:top;text-align:left;padding:0 0 4pt;font-size:11pt;font-weight:700;color:var(--doc-ink)}
+.docsheet .glance th{width:24%;background:var(--doc-head);font-weight:700}
+.docsheet .glance td{font-size:11pt}
+.docsheet .glance-who{display:flex;flex-wrap:wrap;gap:4pt 18pt}
+.docsheet .glance-person{display:inline-flex;align-items:center;gap:6pt;color:var(--doc-ink);text-decoration:none}
+.docsheet .glance-person .face{display:inline-block;width:20pt;height:20pt}
+.docsheet .glance-person small{font-size:10pt;color:var(--doc-ink-2)}
+.docsheet .docsheet__meta{margin:6pt 0 0;font-size:9pt;color:var(--doc-ink-2)}
+.docsheet .briefgroup .note{margin:18pt 0 0;font-size:10pt;color:var(--doc-ink-2)}
+/* A persona as a document (FR-373): the portrait beside the name, then at a glance and numbered sections. */
+.docsheet .docsheet__head--person{display:flex;align-items:center;gap:18pt}
+.docsheet .docsheet__portrait{flex:none;width:72pt;height:72pt;border-radius:30%;corner-shape:squircle;object-fit:cover;background:var(--doc-head);display:grid;place-items:center;font-size:20pt;color:var(--doc-ink-2)}
+/* Keys (FR-375): each modifier is its icon in a small key cap, never a Unicode glyph */
+.keys{display:inline-flex;align-items:center;gap:2px;vertical-align:-1px}
+.keys kbd{display:inline-grid;place-items:center;min-width:17px;height:17px;padding:0 4px;border:1px solid var(--line-2);border-bottom-width:2px;border-radius:5px;background:var(--bg);font:600 11px/1 inherit;color:var(--ink-2)}
+.keys kbd .si{width:10px;height:10px}
+/* FR-376: the outputs by type, at most three groups; a group of several is a fan of its covers, its list over the page */
+.ws-group{position:relative}
+.ws-group__pick>summary{display:flex;flex-direction:column;gap:5px;cursor:pointer;list-style:none;border-radius:10px}
+.ws-group__pick>summary::-webkit-details-marker{display:none}
+.ws-group .ws-out__t b{display:block;font-size:13px;font-weight:500;line-height:1.3;color:var(--ink)}
+.ws-group .ws-out__t small{display:block;font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.ws-group__n{margin-left:2px;font-weight:400;color:var(--ink-3)}
+.ws-group__pick>summary:hover .ws-out__t b{text-decoration:underline}
+.ws-fan{position:relative}
+.ws-fan__card{position:absolute;inset:14px 26%;display:grid;place-items:center;transition:transform var(--settle) var(--ease)}
+.ws-fan__card>.sheet{height:100%}
+.ws-fan__card>.shot{width:100%}
+.ws-fan[data-n="2"] .ws-fan__card:nth-child(1){transform:translateX(-14%) rotate(-4deg)}
+.ws-fan[data-n="2"] .ws-fan__card:nth-child(2){transform:translateX(14%) rotate(4deg)}
+.ws-fan[data-n="3"] .ws-fan__card:nth-child(1){transform:translateX(-22%) rotate(-5deg)}
+.ws-fan[data-n="3"] .ws-fan__card:nth-child(3){transform:translateX(22%) rotate(5deg)}
+.ws-group__pick>summary:hover .ws-fan[data-n="3"] .ws-fan__card:nth-child(1){transform:translateX(-24%) rotate(-9deg)}
+.ws-group__pick>summary:hover .ws-fan[data-n="3"] .ws-fan__card:nth-child(3){transform:translateX(24%) rotate(9deg)}
+.ws-group__pick>summary:hover .ws-fan[data-n="2"] .ws-fan__card:nth-child(1){transform:translateX(-22%) rotate(-5deg)}
+.ws-group__pick>summary:hover .ws-fan[data-n="2"] .ws-fan__card:nth-child(2){transform:translateX(22%) rotate(5deg)}
+.ws-more-outs__menu{position:absolute;top:calc(100% + 6px);left:0;z-index:5;min-width:240px;margin:0;padding:6px;list-style:none;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:var(--shadow-work-lift);animation:ws-drop var(--settle) var(--ease)}
+.ws-more-outs__menu a{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:7px 10px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:13px}
+.ws-more-outs__menu a:hover{background:var(--well)}
+.ws-more-outs__menu small{flex:none;font-size:12px;color:var(--ink-3)}
+@keyframes ws-drop{from{opacity:0;translate:0 -4px}}
+.ws-all{display:inline-flex;align-items:center;gap:4px;margin-top:2px;font-size:13px;font-weight:600;color:var(--ink);text-decoration:none}
+.ws-all .si{width:12px;height:12px}
+.ws-all:hover{text-decoration:underline}
+.docsheet td.num{white-space:nowrap}
+.toast .keys{margin:0 2px}
+.toast .keys kbd{background:transparent;color:inherit;border-color:currentColor}
+/* FR-377: what is new is a dot beside its title, not on the picture */
+.ws-out__t .ws-out__state{position:static;display:inline-block;width:7px;height:7px;margin:0 6px 1px 0;vertical-align:middle;font-size:0}
+.ws-out__t>a,.ws-group .ws-out__t>b{display:inline}
+.ws-out[data-seen] .ws-out__t .ws-out__state{display:none}
+/* FR-378: Start here lines up: every picture in one frame height, standing on one line, every caption on the next */
+.ws-steps{--ws-pic-h:136px}
+/* FR-379: Get the idea and See it work side by side; Review and comment its own row below, its groups at a steady width */
+@media (min-width:901px){.ws-steps{grid-template-columns:minmax(0,1fr) minmax(0,1fr);row-gap:28px}.ws-step--review{grid-column:1 / -1}.ws-step--review .ws-outs{grid-auto-columns:minmax(0,220px);gap:0 36px}}
+.ws-pic{justify-content:flex-start}
+@media (max-width:900px){.ws-outs{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.ws-progress{flex-direction:column;align-items:flex-start}.ws-meter{flex-wrap:wrap;row-gap:6px}.ws-step__head .ws-all{font-size:12px}}
+.ws-step__head{flex-wrap:nowrap;min-width:0}
+.ws-step__head h3{white-space:nowrap}
+.ws-step__head .ws-all{margin-left:auto;margin-top:0;font-size:12.5px;font-weight:500;color:var(--ink-2);white-space:nowrap}
+.ws-pic,.ws-thumb{display:flex;align-items:flex-end;justify-content:center;height:var(--ws-pic-h);padding:0;overflow:visible}
+.ws-pic>.shot{width:100%;max-width:240px}
+.ws-pic>.sheet,.ws-thumb>.sheet{height:100%}
+.ws-thumb>.shot{width:92%}
+.ws-pic+.ws-step__go{margin-top:2px}
+.ws-outs{gap:0 20px;align-items:start}
+.ws-out{gap:10px}
+.ws-step__go{margin-top:0}
+.ws-step{gap:10px}
+.ws-fan{position:relative;width:100%}
+.ws-fan__card{position:absolute;top:0;bottom:0;left:24%;right:24%;inset:auto;display:flex;align-items:flex-end;justify-content:center}
+.ws-fan .ws-fan__card{top:0;bottom:0;left:24%;right:24%}
+.ws-group[data-ws-group="deck"] .ws-fan__card{top:auto;bottom:6px;left:6%;right:6%}
+.ws-fan__card>.sheet{height:100%}
+.ws-fan__card>.shot{width:100%}
+.ws-group:last-child .ws-more-outs__menu{left:auto;right:0}
+.ws-pic{justify-content:flex-start}
+.ws-pic>.sheet,.ws-thumb>.sheet,.ws-fan__card>.sheet{padding:12px 11px}
+/* FR-379: each step is one quiet card (a hairline, the panel colour); the work inside it still has no well */
+.ws-steps{gap:20px}
+.ws-step{padding:18px 20px 20px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.ws-step[data-seen]{border-color:var(--line)}
+/* FR-380: a step's way in sits at the top right of its card, as All files does; its preview takes the room below,
+   sized by its height so it never reaches the heading */
+.ws-step:not(.ws-step--review){--ws-pic-h:200px}
+.ws-step__head .ws-step__go{margin-left:auto;display:inline-flex;align-items:center;gap:4px}
+.ws-step__head .ws-step__go .si{width:12px;height:12px;opacity:.6}
+.ws-pic>.shot{height:100%;width:auto;max-width:100%}
+.ws-pic>.sheet{height:100%}
+
+/* FR-389: a shared page says which share it is, quietly, at the foot of the sidebar or of the page */
+.shared-on{margin:6px 12px 2px;font-size:11.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-side=collapsed] .shared-on{visibility:hidden}
+.shared-on--page{margin:24px auto 16px;text-align:center}
+/* FR-383 to FR-385: Share for review, the owner's page: three steps, each a picture and a few words */
+.share-page{max-width:880px;margin:0 auto;padding:8px 0 48px}
+.share-status{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:16px 0 0;font-size:13.5px;color:var(--ink-2)}
+.share-status>.si{width:16px;height:16px}
+.share-changed{font-weight:600;color:var(--ink)}
+.share-same{color:var(--ink-3)}
+.share-in{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px;padding:0}
+.share-in li{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 8px;border-radius:999px;background:var(--well);font-size:12.5px;color:var(--ink-2)}
+.share-in .si{width:14px;height:14px;opacity:.7}
+.share-acts{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 6px}
+.share-acts .btn .si{width:14px;height:14px}
+.share-msg{min-height:1.2em;font-size:13px;color:var(--ink-2)}
+.share-msg.is-bad{color:var(--bad, #a1271f)}
+.share-form{display:grid;gap:10px;max-width:520px}
+.share-form label{display:grid;gap:4px;font-size:12.5px;color:var(--ink-2)}
+.share-form input{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink)}
+.share-form .btn{justify-self:start}
+
+/* FR-385: the Workspace's line on sharing, for the owner */
+.as-who{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:6px 0 10px;font-size:13px;color:var(--ink-2)}.as-who input{font:inherit;font-size:14px;margin-left:6px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink)}.as-rows .row{flex-wrap:wrap}.as-src{display:inline-flex;flex-wrap:wrap;gap:4px}.as-src code,.as-lists code{font-size:12px}.as-acts{display:inline-flex;gap:6px;margin-left:auto}.as-drift{color:#b54708}.as-lists{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 24px}.as-list h3{font-size:13px;margin:0 0 6px}.as-list ul{margin:0;padding-left:18px;font-size:13px}
+.ws-req{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 8px;font-size:13px;color:var(--ink-2)}.ws-req__count{color:var(--ink);text-decoration:none}.ws-req__count:hover b{text-decoration:underline}.ws-req__earlier{flex-basis:100%}.ws-req__earlier summary{cursor:pointer;color:var(--ink-3)}.ws-req__earlier ul{margin:6px 0 0;padding-left:18px}.req-late{color:#b42318;font-weight:600}.reqpeople .row{flex-wrap:wrap}.req-acts{display:inline-flex;gap:6px;margin-left:auto}.req-assign{height:30px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-size:13px}.req-close{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ws-share{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 14px;font-size:13px;color:var(--ink-2)}
+.ws-share>.si{width:15px;height:15px;opacity:.7}
+.ws-share .btn .si{width:14px;height:14px}
+.ws-share__again{font-weight:600}
+.ws-share__again--quiet{font-weight:400;color:var(--ink-3)}
+.share-field{display:grid;gap:4px;max-width:420px;margin:2px 0 4px;font-size:12.5px;color:var(--ink-2)}
+.share-field textarea,.share-field input{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink)}
+/* FR-386 to FR-388: one Send review, its dialog, and a review file dropped on the Workspace */
+.sendrev-nav{width:100%;border:0;background:none;font:inherit;text-align:left;cursor:pointer}
+.sendrev{width:min(460px,calc(100vw - 32px));max-height:calc(100vh - 64px);overflow:auto;padding:20px 22px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:0 18px 48px rgba(0,0,0,.18)}
+.sendrev::backdrop{background:rgba(18,18,20,.32)}
+.sendrev p{margin:0 0 10px;font-size:14px;line-height:1.5}
+.reviewdrop{position:fixed;inset:12px;z-index:60;display:grid;place-items:center;border:2px dashed var(--ink-3);border-radius:18px;background:color-mix(in srgb,var(--bg) 88%,transparent);font-size:18px;font-weight:600;color:var(--ink);pointer-events:none}
+.reviewdrop-said{margin:-6px 0 14px;font-size:13px;color:var(--ink-2)}
+@media (prefers-reduced-motion:no-preference){.sendrev[open]{animation:sendrev-in var(--dur-2,180ms) var(--ease-out,cubic-bezier(.2,.8,.2,1))}@keyframes sendrev-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}}
+/* Put it online (FR-384a): the host's terms, ticked before the button works; the link and the keep link it hands back; dropping by hand, folded away. */
+.share-terms{display:flex;gap:8px;align-items:flex-start;max-width:520px;margin:4px 0 6px;font-size:13px;color:var(--ink-2)}
+.share-terms input{margin:2px 0 0;flex:none}
+.share-terms a{color:inherit;text-underline-offset:2px}
+.share-online{display:grid;gap:6px;max-width:560px;margin:6px 0;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius-sm);animation:ws-drop var(--settle) var(--ease)}
+.share-online p{margin:0}
+.share-access{display:flex;flex-direction:column;gap:6px;margin:4px 0 10px;padding:0;border:0}.share-access legend{font-weight:600;font-size:13.5px;margin-bottom:4px}
+.share-access__todo{margin:0 0 14px;padding:12px 14px;border-radius:10px;background:var(--well)}.share-access__todo h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:15px}
+.share-access__steps{margin:6px 0 10px;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.share-access__copy{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:4px}.share-access__copy code{overflow-wrap:anywhere}
+.share-unguarded{color:var(--danger,#B3261E);font-weight:600}
+.share-online__link{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+.share-online__link a{min-width:0;overflow-wrap:anywhere;font-weight:500}
+.share-online__link .si{width:14px;height:14px}
+.share-byhand{margin:8px 0 0;font-size:13px}
+.share-byhand summary{cursor:pointer;color:var(--ink-2)}
+.share-byhand[open] summary{margin-bottom:6px}
+/* FR-394: the owner's ask, in the reviewer's welcome; FR-390: the inbox */
+.share-ask{display:grid;gap:8px;max-width:420px;margin:10px 0 6px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius-sm)}
+.share-ask legend{padding:0 4px;font-size:12.5px;font-weight:600;color:var(--ink-2)}
+.share-field--date input{max-width:180px}
+.share-inbox{max-width:560px;margin:14px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius-sm)}
+.share-inbox h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:14px}
+.share-inbox h3 .si{width:16px;height:16px}
+.share-inbox p{margin:0 0 8px}
+.share-inbox[data-on]{border-color:var(--ink-3)}
+/* FR-398, FR-401: what to review, in order, on the Share page */
+.share-items{display:grid;gap:8px;max-width:620px;margin:10px 0 6px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius-sm)}
+.share-items legend{padding:0 4px;font-size:12.5px;font-weight:600;color:var(--ink-2)}
+.share-item{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}
+.share-item:last-child{border-bottom:0}
+.share-item__on{display:flex;gap:8px;align-items:center;min-width:0;font-size:13.5px}
+.share-item__on span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.share-item__look{min-width:0;font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:transparent;color:var(--ink)}
+.share-item:not(:has(input[type=checkbox]:checked)) .share-item__look{visibility:hidden}
+.share-item__move{display:flex;gap:2px}
+.share-in--tasks{display:grid;gap:4px;padding-left:20px}
+@media (max-width:760px){.share-item{grid-template-columns:minmax(0,1fr) auto}.share-item__look{grid-column:1 / -1}}
+.share-more{margin:2px 0 0}.share-more summary{cursor:pointer;font-size:13px;color:var(--ink-2)}.share-more[open] summary{margin-bottom:6px}
+/* FR-410: the briefing's theme, on the Share page */
+.share-theme{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:620px;margin:10px 0 6px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius-sm)}
+.share-theme legend{padding:0 4px;font-size:12.5px;font-weight:600;color:var(--ink-2)}
+.share-theme .note{grid-column:1 / -1;margin:0}
+.share-theme__opt{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:13px}
+.share-theme__opt:has(input:checked){border-color:var(--ink)}
+.share-theme__opt span{display:grid;gap:2px}.share-theme__opt small{color:var(--ink-3);font-size:12px;line-height:1.35}
+@media (max-width:760px){.share-theme{grid-template-columns:1fr}}
+
+/* Where a line was found in the product (FR-434 to FR-439): a small mark, the sources in its title and on paper. */
+sup.cite { font-size: 0.62em; line-height: 0; margin-left: 0.2em; padding: 0 0.3em; border-radius: 0.6em; color: var(--ink-3); background: var(--well); letter-spacing: 0.02em; cursor: help; white-space: nowrap; }
+.cite-as { font-size: 0.72em; margin-left: 0.25em; padding: 0 0.35em; border-radius: 0.3em; color: var(--ink-3); border: 1px solid var(--line-2); white-space: nowrap; vertical-align: 0.1em; }
+.cite-as--planned { border-style: dashed; }
+.docsheet__proposed { margin-bottom: 1rem; }
+@media print { sup.cite::after { content: ": " attr(data-src); } }
+
+/* Confirm a journey's status on the owner's own computer (FR-471 to FR-474): a small button by the status, its panel
+   floating below it. */
+.confirm-st{position:relative;display:inline-flex;align-items:center;margin-left:6px}
+/* To confirm (FR-499): a row per journey, Confirm at its end; the ones close say what is missing. */
+.tc-rows .row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;column-gap:16px;align-items:center}
+/* Every journey keeps its status pill in the last column; Confirm or what is missing sits before it. */
+.tc-rows .row>.pill{grid-column:3;grid-row:1/span 2;justify-self:end}
+.tc-rows .row .meta{grid-column:1}
+.tc-rows .confirm-st,.tc-rows .tc-gaps{grid-column:2;grid-row:1/span 2;margin:0}
+.tc-rows .confirm-panel{left:auto;right:0}
+.tc-rows>li{position:relative}
+.tc-rows>li:has(details[open]){z-index:5}
+.tc-gaps{max-width:28rem;font-size:12.5px;color:var(--ink-3);text-align:right}
+.tc-gaps a{color:inherit;text-underline-offset:2px}
+.confirm-pop>summary{list-style:none;cursor:pointer}
+.confirm-pop>summary::-webkit-details-marker{display:none}
+.confirm-panel{position:absolute;z-index:30;top:calc(100% + 6px);left:0;width:min(340px,calc(100vw - 32px));padding:12px;display:grid;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(18,18,20,.12);animation:confirm-in var(--settle) var(--ease)}
+@keyframes confirm-in{from{opacity:0;transform:translateY(var(--lift))}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.confirm-panel{animation:none}}
+.confirm-missing{margin:0;padding-left:18px;font-size:13px;line-height:1.45;color:var(--ink-2)}
+.confirm-panel form{display:grid;gap:10px}
+.confirm-name{display:grid;gap:4px;font-size:13px;color:var(--ink-2)}
+.confirm-name input{font:inherit;font-size:14px;padding:7px 9px;border:1px solid var(--line-2);border-radius:8px;background:var(--panel);color:var(--ink)}
+.confirm-name input:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.confirm-acts{display:flex;flex-wrap:wrap;gap:8px}
+/* FR-512: choose the status to set; one the journey cannot take yet is faded, with what it lacks under it */
+.confirm-pick{display:grid;gap:6px;margin:0;padding:0;border:0;min-width:0}
+.confirm-pick>legend{padding:0;margin-bottom:4px;font-size:13px;color:var(--ink-2)}
+.confirm-opt{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:14px;transition:border-color var(--quick) var(--ease),background-color var(--quick) var(--ease)}
+.confirm-opt:has(input:checked){border-color:var(--ink);background:var(--well)}
+.confirm-opt input{margin:0;accent-color:var(--ink)}
+.confirm-opt[data-blocked]{cursor:default;color:var(--ink-3)}
+.confirm-opt>.confirm-missing{grid-column:2;margin-top:4px}
+.confirm-say{margin:0;font-size:13px;color:var(--ink-2)}
+.confirm-say:empty{display:none}
+/* Open, the header's popover sits over the sidebar too (FR-501): the bar that holds it rises while it is open. */
+.pagehead:has(.wzx--head[open]){z-index:var(--z-toast)}
+/* The header keeps its controls on one line with the dial at its end (FR-501); the path gives way first. */
+.pagehead .actions{flex-wrap:nowrap;flex:none}
+.pagehead>nav{min-width:0}
+.wz-g>[data-qhist]{flex-direction:column;align-items:flex-start;gap:2px}
+.wz-g>[data-qhist] .wz-qhist{width:100%}
+.wz-g>[data-qhist] .wz-qhist svg{width:100%}
+/* The page's own controls (FR-503): a bar at the top of the page, flush with its edges under the header, which holds only
+   the path and the dial. Nothing shows when a page has none. */
+.pagebar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:-36px -32px 22px;padding:8px 32px;border-bottom:1px solid var(--line);min-height:48px}
+.pagebar:has(>.pagebar__ctl:empty):has(>.pagebar__acts:empty){display:none}
+.pagebar__ctl{display:flex;align-items:center;gap:8px;min-width:0;flex:none}
+.pagebar__ctl:empty{display:none}
+.pagebar__acts{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:nowrap}
+.toolbar>.who{flex:none}
+@media (max-width:760px){.pagebar{margin:-24px -16px 18px;padding:8px 16px;flex-wrap:wrap}}
+.toolbar>.who .who-face{display:inline-flex;border-radius:8px}
+.toolbar>.who .who-face:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+/* In the toolbar, Design settings is its icon; its name stays for a screen reader and on hover. */
+.toolbar>.pop>summary .lbl,.toolbar>.btngroup>.pop>summary .lbl,.head__acts>.pop>summary .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* A narrow content area keeps the journey's toolbar on one line: tighter gaps and a smaller stepper (FR-503). */
+@media (max-width:1280px){.toolbar{--tb-gap:8px;padding-left:16px;padding-right:16px}.toolbar>.stepper .btn.icon{width:28px;height:28px}.toolbar>.stepper .pos{min-width:0;padding:0 2px}.toolbar>.confirm-st{margin-left:0}}
+/* Popovers stay on top (FR-503): the bar or toolbar holding an open one rises over the page and the header. */
+/* The page's controls stay in view while the page scrolls, over the page's own content (the prompt card's .hero-act
+   is 10) and under what is pinned above the page (app.js keeps
+   --pagebar-top: the page's header, or a phone's top bar), and under the shared briefing's band when there is one. */
+.pagebar{position:sticky;top:calc(var(--rs-todo-h,0px) + var(--pagebar-top,0px));z-index:11;background:var(--panel)}
+.pagebar:has(details[open]),.toolbar:has(details[open]){z-index:var(--z-toast)}
+.toolbar:has(details[open]){position:relative}
+/* Embedded in a shared briefing, a page's header is hidden; its page bar goes with it (FR-503). */
+html.rs-embedded body.is-doc .pagebar{display:none}
+/* A deck's look menu opens downward from the page bar, as it did from the header (FR-503); on a phone the bar's
+   popovers open across it under its last row, so a panel wider than the room beside its trigger stays in the window. */
+.pagebar .out-deck__menu-panel{bottom:auto;top:calc(100% + 6px)}
+@media (max-width:760px){
+  html:not(.reviewing) .pagebar__acts>.btngroup,html:not(.reviewing) .pagebar__acts details.pop{position:static}
+  html:not(.reviewing) .pagebar__acts details.pop>.menu{left:16px;right:16px;width:auto;max-width:none}
+}
+@media (max-width:880px){
+  /* On a phone, or a narrow stage in a shared briefing, the bar's controls never run off the side: the group takes the bar's width and wraps into rows whose
+     cells share it; the specification's count and Only what changed take the first row, its buttons the second, with
+     Present and Document as their icons (their names stay for screen readers and in the tooltip). */
+  .pagebar__acts{flex:1 1 100%;min-width:0;margin-left:0;flex-wrap:wrap;justify-content:flex-end}
+  .pagebar__acts>.btngroup{flex:0 1 auto;flex-wrap:wrap;min-width:0;max-width:100%}
+  .pagebar__acts>.btngroup:has(>.out-spec-progress){flex:1 1 auto}
+  .pagebar__acts>.btngroup:has(>.out-spec-progress)>:is(.pop,.btn){flex:1 1 auto;min-width:0}
+  .pagebar__acts>.btngroup:has(>.out-spec-progress)>.pop>summary.btn{justify-content:center;width:100%;min-width:0}
+  .pagebar__acts>.btngroup>.btn{justify-content:center;min-width:0}
+  .pagebar__acts>.btngroup>.pop>summary.btn>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pagebar__acts>.btngroup:has(>.out-spec-progress)>.out-spec-progress{flex:1 1 auto;min-width:0}
+  .pagebar__acts>.btngroup:has(>.out-spec-progress)::after{content:"";order:1;flex:0 0 100%;height:0}
+  .pagebar__acts>.btngroup:has(>.out-spec-progress)>:is(.pop,.btn){order:2;border-top:1px solid var(--line)}
+  .pagebar__acts>.btngroup:has(>.out-spec-progress)>.pop{flex:1 1 0;min-width:64px}
+  .pagebar__acts>.btngroup:has(>.out-spec-progress)>.pop.out-deck__menu{flex-grow:2}
+  .pagebar__acts>.btngroup:has(>.out-spec-progress)>:is(.btn[data-deck-act="present"],.btn[data-spec-close]){font-size:0;gap:0;flex:0 0 52px}
+  .pagebar__acts>.btngroup:has(>.out-spec-progress)>:is(.btn[data-deck-act="present"],.btn[data-spec-close]) .si{width:18px;height:18px}
+}
+/* FR-513: a journey's open questions beside its status, in a small popover of links to where each is answered */
+.jq{position:relative;display:inline-block}
+.jq>.jq-sum{list-style:none;display:inline-flex;align-items:center;gap:6px;color:var(--recovery);border-color:color-mix(in srgb,var(--recovery) 35%,var(--line-2))}
+.jq>.jq-sum::-webkit-details-marker{display:none}
+.jq>.jq-sum .si{width:14px;height:14px}
+.jq>.jq-menu{width:min(360px,calc(100vw - 32px));box-sizing:border-box;padding:12px 14px;display:grid;gap:10px}
+.jq .jq-head{margin:0;font-size:12px;color:var(--ink-3)}
+.jq .jq-menu ul{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.jq .jq-menu li{display:grid;gap:2px;padding:0;font-size:13px;line-height:1.4}
+.jq .jq-menu li a{padding:0;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:2px}
+.jq .jq-menu li a:hover{text-decoration-color:currentColor}
+.jq .jq-menu li .note{font-size:12px;color:var(--ink-3)}
+.jq .jq-all{padding:0;font-size:12px;color:var(--ink-2)}
+.toolbar:has(.jq[open]),.pagebar:has(.jq[open]){z-index:var(--z-toast)}
+/* FR-514: the Open questions page read by journey or by who must act */
+.qviews{display:grid;gap:14px;margin:0 0 16px}
+.qviews-seg{justify-self:start}
+.qv-journey{display:none}
+[data-qview=journey] .qv-journey{display:grid;gap:12px;animation:qv-in var(--settle) var(--ease)}
+[data-qview=journey] :is(.qgroup,.qwaiting){display:none!important}
+@keyframes qv-in{from{opacity:0}to{opacity:1}}
+.jqv{padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--panel);scroll-margin-top:calc(var(--rail) + 16px)}
+.jqv h3{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 8px;font-size:15px}
+.jqv h3 a{color:var(--ink)}
+.jqv h3 .meta{font-size:12px;font-weight:400;color:var(--ink-3)}
+.jqv ul{margin:0;padding-left:18px;display:grid;gap:6px;font-size:14px;line-height:1.45}
+.jqv li a{color:var(--ink)}
+@media (prefers-reduced-motion:reduce){[data-qview=journey] .qv-journey{animation:none}}
+/* FR-515, FR-516, FR-528: commenting is one control, the comment icon with its open-comment count as a badge, pressed
+   while commenting; Copy for agent beside it once there is a comment */
+.cmtbar{display:inline-flex;align-items:stretch}
+.cmtbar[hidden]{display:none}
+.cmt{position:relative}
+.cmt .cmt-n{position:absolute;top:-6px;right:-6px;z-index:2;min-width:15px;height:15px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:var(--recovery);color:#fff;font-size:10px;font-weight:600;line-height:15px;text-align:center;font-variant-numeric:tabular-nums;pointer-events:none}
+.cmt .cmt-n[hidden]{display:none}
+.cmt[aria-pressed=true]{background:var(--ink);color:#fff}
+.cmt[aria-pressed=true] .cmt-n{box-shadow:0 0 0 1.5px var(--ink)}
+/* FR-528: a bar's controls are one integrated group: one outline, joined buttons with a hairline between */
+.btngroup{display:inline-flex;align-items:stretch;flex:none;border:1px solid var(--line-2);border-radius:var(--radius-sm);background:var(--panel);box-shadow:0 1px 1px rgba(18,18,20,.03)}
+.btngroup:not(:has(:is(.btn,.pos):not([hidden]))),.btngroup:not(:has(>:not([hidden],.pop[hidden],.cmtbar[hidden]))){display:none}
+.btngroup>:is(.cmtbar,details.pop){display:flex}
+.btngroup>:is(.out-spec-progress,.out-spec-changed){display:flex;align-items:center;padding:0 12px 0 10px;line-height:1}.btngroup>.cmtbar:not([hidden])+.out-spec-progress{padding-left:6px}.btngroup>.out-spec-changed{padding-left:4px}
+.btngroup>:is(.cmtbar,details.pop)[hidden]{display:none}
+.btngroup :is(.btn,.pos){border:0;border-left:1px solid var(--line);margin-left:-1px;border-radius:0;box-shadow:none;background:transparent;min-height:30px}
+.btngroup :is(.btn):hover{background:var(--well)}
+.btngroup .btn.dark{background:var(--ink);color:#fff}
+.btngroup .btn[aria-pressed=true]:not([data-toggle-panel]){background:var(--ink);color:#fff}
+.btngroup>:first-child:is(.btn),.btngroup>:first-child>.btn:first-child,.btngroup>:first-child>summary.btn{border-top-left-radius:calc(var(--radius-sm) - 1px);border-bottom-left-radius:calc(var(--radius-sm) - 1px)}
+.btngroup>:last-child:is(.btn),.btngroup>:last-child>.btn:last-child,.btngroup>:last-child>summary.btn{border-top-right-radius:calc(var(--radius-sm) - 1px);border-bottom-right-radius:calc(var(--radius-sm) - 1px)}
+.stepper.btngroup{gap:0}
+.stepper.btngroup .pos{display:flex;align-items:center;justify-content:center;padding:0 8px}
+/* FR-524: beside the screen, its name, purpose and two ways on: the prototype and the journey doc */
+/* on Screens the page scrolls, the screen first and its guidance after: neither is squeezed into the window */
+.main:not(.in-board)>.viewer,.main:not(.in-board) .screens{flex:1 0 auto}
+.main:not(.in-board) .screens>.panel{flex:none;overflow:visible}
+/* a Placeholder has no step to guide: its panel is not drawn (its facts are in the journey doc) */
+.panel:not(:has(.guide)):has(ol.steps:empty){display:none}
+.guide-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.guide-acts .protolink{margin:0}
+.toolbar>.jdoc-link{flex:none}
+/* a link beside a row of tabs that reads as one more of them (the journey doc, FR-525) */
+.tablink{display:inline-flex;align-items:center;gap:5px;padding:2px 1px 0;border-bottom:2px solid transparent;font-size:13.5px;font-weight:500;line-height:20px;color:var(--ink-3);text-decoration:none;white-space:nowrap;transition:color var(--quick) var(--ease)}
+.tablink:hover{color:var(--ink)}
+.tablink .si{width:15px;height:15px}
+.tabs__set{display:flex;align-self:stretch;gap:22px}
+.tabs>.tablink{align-self:center}
+/* FR-525: the journey doc, read as paper: the journey's facts, then a section per step with its screen small */
+.jdoc-views .btn{font-size:13px;padding:4px 12px}
+.jdoc-views .btn[aria-current]{background:var(--ink);color:#fff;cursor:default}
+.jdoc{display:grid;gap:28px;max-width:760px}
+.jdoc-about>div:first-child>h3{display:none}
+.jdoc-about .purpose{margin:0 0 16px;color:var(--ink-2);font-size:16px}
+.jdoc-toc ol{margin:0;padding-left:22px;display:grid;gap:4px;font-size:14px}
+.jdoc-about{padding:0;border:0;background:none;overflow:visible}
+.jdoc-step{display:grid;gap:14px;padding-top:24px;border-top:1px solid var(--line);scroll-margin-top:calc(var(--rail,56px) + 16px)}
+.jdoc-step>h2{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0;font-size:20px;letter-spacing:-.01em}
+.jdoc-n{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;font-size:13px}
+.jdoc-top{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:20px;align-items:start}
+.jdoc-top .purpose{margin:0;color:var(--ink-2)}
+.jdoc-top .purpose>:first-child{margin-top:0}
+.jdoc-shot{display:block;width:100%;border-radius:var(--radius-sm);text-decoration:none}
+.jdoc-shot>.shot{width:100%}
+.jdoc-shot{position:relative}
+.jdoc-open{position:absolute;inset:0;z-index:1;border-radius:inherit}
+.jdoc-shot:hover .shot{box-shadow:var(--shadow-work-lift)}
+.jdoc-open:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.jdoc-shot.is-empty{display:grid;place-items:center;aspect-ratio:16/10;border:1.5px dashed var(--line-2);color:var(--ink-3);font-size:13px}
+.jdoc-step dl,.jdoc-about dl{margin:0;display:grid;gap:14px}
+.jdoc-step dt,.jdoc-about dt{font-size:11px;font-weight:600;color:var(--ink-3);letter-spacing:.06em;text-transform:uppercase}
+.jdoc-step dd,.jdoc-about dd{margin:4px 0 0}
+.jdoc-about dl>div>dd+dt{margin-top:14px}
+.jdoc-step dd :is(ul,ol),.jdoc-about dd :is(ul,ol){margin:2px 0 0;padding-left:18px}
+@media (max-width:640px){.jdoc-top{grid-template-columns:1fr}}
+/* FR-532: minimal journey controls: the view (Storyboard, System flow, Screens, Doc) and the screen's state are each one
+   small button that opens its menu; the button names what is shown */
+.viewpick>summary,.statepick>summary{gap:4px;font-size:13px;padding:4px 8px 4px 10px}
+.viewpick>summary .si,.statepick>summary .si{width:12px;height:12px;color:var(--ink-3)}
+.viewpick__menu,.statepick__menu{min-width:180px;padding:6px;display:grid;gap:2px}
+.viewpick__menu .tabs__set{display:grid;gap:2px}
+.viewpick__menu :is([role=tab],.tablink,.viewpick__here){display:flex;align-items:center;gap:8px;padding:6px 10px;border:0;border-radius:6px;font-size:13px;font-weight:500;color:var(--ink-2);text-decoration:none}
+.viewpick__menu :is([role=tab],.tablink):hover{background:var(--well);color:var(--ink)}
+.viewpick__menu :is([role=tab][aria-selected=true],.viewpick__here){background:var(--well);color:var(--ink)}
+.viewpick__menu [role=tab]::after{display:none}
+.viewpick__menu .tablink{margin-top:4px;padding-top:8px;border-top:1px solid var(--line);border-radius:0 0 6px 6px}
+.statepick__menu .seg{display:grid;background:none;border:0;padding:0;gap:2px}
+.statepick__menu .seg label{padding:6px 10px;font-size:13px}
+.statepick[hidden]{display:none}
+.toolbar>.viewpick,.toolbar>.statepick{flex:none}
+
+.statepick__menu .seg label:has(input:checked){background:var(--well);box-shadow:none}
+/* FR-530, FR-531: Cloudflare on this computer, in step 2: who is signed in, Sign in to Cloudflare or Sign out */
+.share-cf{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:12px 0;padding:10px 14px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--well)}
+.share-cf[hidden]{display:none}
+.share-cf .share-acts{margin:0}
+.share-cf__say{display:flex;align-items:center;gap:8px;margin:0;font-size:13.5px;color:var(--ink-2)}
+.share-cf__say .si{width:16px;height:16px;flex:none;color:var(--ink-3)}
+.share-cf[data-on] .share-cf__say{color:var(--ink)}
+.share-cf.is-bad .share-cf__say{color:var(--recovery)}
+/* A page bar with nothing to show is not drawn (its group is empty until commenting is ready) */
+.pagebar:has(>.pagebar__ctl:empty):has(>.pagebar__acts>.btngroup:not(:has(>:not([hidden])))){display:none}
+/* The Workspace's status band rises to the sheet's top only with no page bar; under one (commenting, FR-515) it sits
+   right below the bar's line, never over it */
+main.page:has(>.pagebar>.pagebar__acts>.btngroup>:not([hidden]))>.hero>.ws-band:first-child{margin-top:-22px}
+/* FR-533: Share for review as one share card: what (pictures), who (chips), who can open it (two tiles), Cloudflare
+   (one line), one Share; the link once online; the rest under Options */
+.share-card{max-width:620px;margin:20px 0 0;padding:20px 22px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);box-shadow:var(--shadow-work,0 1px 2px rgba(18,18,20,.04));display:grid;gap:18px}
+.share-card__row{display:grid;gap:8px}
+.share-card__row[hidden]{display:none}
+.share-card .share-items{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;max-width:none;margin:0;padding:0;border:0;background:none}
+.share-card .share-items[hidden]{display:none}
+.share-tiles{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.share-card .share-item{position:relative;display:grid;grid-template-columns:auto;justify-items:center;gap:4px;width:104px;padding:10px 8px 8px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--panel);text-align:center}
+.share-item__pic{display:grid;place-items:center;width:44px;height:44px;border-radius:10px;background:var(--well)}
+.share-item__pic .si{width:22px;height:22px;color:var(--ink-2)}
+.share-item__name{font-size:12.5px;font-weight:500;line-height:1.25;color:var(--ink)}
+.share-item__on{position:absolute;top:4px;right:4px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;cursor:pointer;color:var(--ink-3)}
+.share-item__on:hover{background:var(--well);color:var(--ink)}
+.share-item__on input{position:absolute;opacity:0;pointer-events:none}
+.share-item__on .si{width:13px;height:13px}
+.share-item__on:has(input:focus-visible){outline:2px solid var(--focus)}
+.share-item__on:has(input:checked) .share-item__add,.share-item__on:not(:has(input:checked)) .share-item__x{display:none}
+.share-item__move{display:flex;gap:2px;opacity:0;transition:opacity var(--quick) var(--ease)}
+.share-item:is(:hover,:focus-within) .share-item__move{opacity:1}
+.share-item__move .btn.icon{width:22px;height:22px;padding:0;justify-content:center}
+.share-item__move .si{width:12px;height:12px}
+.share-card .share-item__look{width:100%;box-sizing:border-box;padding:3px 6px;border:1px solid transparent;border-radius:6px;font:inherit;font-size:11.5px;text-align:center;background:transparent;color:var(--ink-2)}
+.share-card .share-item__look:is(:hover,:focus){border-color:var(--line-2);background:var(--panel)}
+.share-card .share-item__look:placeholder-shown:not(:focus){color:var(--ink-4)}
+.share-tiles--rest .share-item__move,.share-tiles--rest .share-item__look{display:none}
+.share-more>summary.share-add{list-style:none;display:grid;place-items:center;align-content:center;gap:4px;width:104px;height:100%;min-height:96px;box-sizing:border-box;border:1.5px dashed var(--line-2);border-radius:var(--radius-sm);font-size:12.5px;font-weight:500;color:var(--ink-2);cursor:pointer}
+.share-more>summary.share-add::-webkit-details-marker{display:none}
+.share-more>summary.share-add .si{width:20px;height:20px}
+.share-more>summary.share-add:hover{border-color:var(--ink-4);color:var(--ink)}
+.share-more__menu{width:min(360px,calc(100vw - 32px));box-sizing:border-box;padding:10px}
+.share-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--line-2);border-radius:var(--radius-sm);background:var(--panel);cursor:text}
+.share-chips:focus-within{border-color:var(--ink-4)}
+.share-chips__list{display:contents}
+.share-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 4px 2px 10px;border-radius:14px;background:var(--well);font-size:12.5px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.share-chip__x{display:grid;place-items:center;width:18px;height:18px;border:0;border-radius:50%;background:none;font:inherit;line-height:1;color:var(--ink-3);cursor:pointer}
+.share-chip__x:hover{background:var(--line);color:var(--ink)}
+.share-chips__in{flex:1 1 140px;min-width:120px;border:0;outline:0;padding:4px 2px;font:inherit;font-size:13px;background:none}
+.share-opt{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line-2);border-radius:var(--radius-sm);cursor:pointer;transition:border-color var(--quick) var(--ease),box-shadow var(--quick) var(--ease)}
+.share-opt input{position:absolute;opacity:0;pointer-events:none}
+.share-opt>.si{width:22px;height:22px;flex:none;color:var(--ink-2)}
+.share-opt b{display:block;font-size:13.5px}
+.share-opt small{display:block;font-size:12px;color:var(--ink-3)}
+.share-opt:has(input:checked){border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.share-opt:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
+.share-card .share-cf{margin:0}
+.share-go{display:grid;gap:8px}
+.share-go[hidden]{display:none}
+.share-go__btn{justify-content:center;padding:10px 14px;font-size:14px}
+.share-link{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:var(--radius-sm);background:var(--well)}
+.share-link__url{display:flex;align-items:center;gap:8px;flex:1;min-width:0;font-family:var(--mono,ui-monospace,monospace);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.share-link__url .si{width:16px;height:16px;flex:none}
+.share-options{border-top:1px solid var(--line);padding-top:12px}
+.share-options>summary{list-style:none;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--ink-2);cursor:pointer}
+.share-options>summary::-webkit-details-marker{display:none}
+.share-options>summary .si{width:15px;height:15px}
+.share-options__body{display:grid;gap:16px;margin-top:12px}
+.share-options .share-ask{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:0;padding:0;border:0}
+.share-options .share-ask[hidden]{display:none}
+.share-options legend,.share-options h3{display:flex;align-items:center;gap:6px;margin:0 0 6px;padding:0;font-size:12.5px;font-weight:600;color:var(--ink-2)}
+.share-options h3 .si{width:15px;height:15px}
+.share-options .share-theme{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;border:0}
+.share-options .share-theme[hidden]{display:none}
+.share-options .share-theme legend{width:100%}
+.share-options .share-theme__opt{display:grid;justify-items:center;gap:4px;padding:6px;border:1px solid var(--line);border-radius:var(--radius-sm);cursor:pointer;font-size:12px}
+.share-options .share-theme__opt input{position:absolute;opacity:0;pointer-events:none}
+.share-options .share-theme__opt:has(input:checked){border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.share-theme__pic{display:block;width:84px;height:52px;border-radius:6px}
+.share-theme__opt--editorial .share-theme__pic{background:linear-gradient(#fbfaf7 0 0) padding-box,#fbfaf7;box-shadow:inset 0 10px 0 #fbfaf7,inset 0 12px 0 #c0392b}
+.share-theme__opt--notebook .share-theme__pic{background:#f5efe3;box-shadow:inset 8px 0 0 #4b2418}
+.share-theme__opt--studio .share-theme__pic{background:#17181b;box-shadow:inset 0 -14px 0 #f7f7f5}
+.share-options .share-inbox,.share-options .share-byhand{margin:0;padding:0;border:0;background:none}
+.share-card .share-access__todo{margin:0}
+@media (max-width:640px){.share-card{padding:16px}.share-card .share-item{width:92px}.share-more>summary.share-add{width:92px}}
+.share-card .share-item__move{position:absolute;top:4px;left:4px}
+.share-card .share-item{min-height:96px;box-sizing:border-box;align-content:start}
+.share-card .share-msg:empty,.share-card .share-online[hidden]{display:none}
+.share-card .share-item__look{margin-top:2px}
+.share-chip.is-replied{background:color-mix(in srgb,var(--ok,#1f8a4c) 14%,var(--panel))}
+.share-chip__ok{margin-right:2px;color:var(--ok,#1f8a4c);font-weight:700}
+/* The Add menu is a list, not tiles: one compact row each, a small picture, the name, + to add it */
+.share-tiles--rest{display:grid;gap:2px;max-height:min(360px,60vh);overflow:auto}
+.share-card .share-tiles--rest .share-item{display:flex;align-items:center;gap:10px;width:auto;min-height:0;padding:6px 8px;border:0;border-radius:6px;text-align:left;background:none}
+.share-card .share-tiles--rest .share-item:hover{background:var(--well)}
+.share-card .share-tiles--rest .share-item__pic{width:28px;height:28px;border-radius:7px;flex:none}
+.share-card .share-tiles--rest .share-item__pic .si{width:16px;height:16px}
+.share-card .share-tiles--rest .share-item__name{flex:1;min-width:0;font-size:13px;font-weight:500}
+.share-card .share-tiles--rest .share-item__on{position:static;width:26px;height:26px;flex:none}
+.share-card .share-tiles--rest .share-item__on::after{content:"";position:absolute;inset:0}
+.share-card .share-tiles--rest .share-item{position:relative}
+.share-tiles--rest{display:flex;flex-direction:column;flex-wrap:nowrap}
+.share-card .share-tiles--rest .share-item{flex:none}
+/* What is shared, as a list (FR-533): numbered rows in order, each with its small picture, its name, a note, ↑ ↓ and
+   ×; Add under it, opening its list right below, inside the card */
+.share-card .share-items{display:grid;gap:6px}
+.share-card .share-tiles[data-share-chosen]{display:flex;flex-direction:column;gap:0;border:1px solid var(--line);border-radius:var(--radius-sm);counter-reset:shi}
+.share-card .share-tiles[data-share-chosen] .share-item{counter-increment:shi;display:grid;grid-template-columns:20px 28px minmax(0,1fr) minmax(0,200px) auto auto;align-items:center;justify-items:start;gap:10px;width:auto;min-height:0;padding:6px 8px 6px 10px;border:0;border-top:1px solid var(--line);border-radius:0;text-align:left;background:none}
+.share-card .share-tiles[data-share-chosen] .share-item:first-child{border-top:0}
+.share-card .share-tiles[data-share-chosen] .share-item::before{content:counter(shi);grid-column:1;grid-row:1;font-size:12px;font-weight:600;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.share-card .share-tiles[data-share-chosen] .share-item__pic{grid-column:2;grid-row:1;width:28px;height:28px;border-radius:7px}
+.share-card .share-tiles[data-share-chosen] .share-item__pic .si{width:16px;height:16px}
+.share-card .share-tiles[data-share-chosen] .share-item__name{grid-column:3;grid-row:1;font-size:13.5px}
+.share-card .share-tiles[data-share-chosen] .share-item__look{grid-column:4;grid-row:1;margin:0;text-align:left;font-size:12.5px}
+.share-card .share-tiles[data-share-chosen] .share-item__move{grid-column:5;grid-row:1;position:static;opacity:1}
+.share-card .share-tiles[data-share-chosen] .share-item__move .si{transform:rotate(90deg)}
+.share-card .share-tiles[data-share-chosen] .share-item__on{grid-column:6;grid-row:1;position:static}
+.share-card .share-tiles[data-share-chosen] .share-item:first-child [data-item-move=up],.share-card .share-tiles[data-share-chosen] .share-item:last-child [data-item-move=down]{visibility:hidden}
+.share-card .share-more{position:relative;justify-self:start}
+.share-more>summary.share-add{display:inline-flex;align-items:center;gap:6px;width:auto;height:auto;min-height:0;padding:6px 12px;border-width:1px;font-size:13px}
+.share-more>summary.share-add .si{width:15px;height:15px}
+.share-card .share-more>.share-more__menu{left:0;right:auto;top:calc(100% + 6px);bottom:auto;width:min(420px,calc(100vw - 48px))}
+@media (max-width:640px){.share-card .share-tiles[data-share-chosen] .share-item{grid-template-columns:20px 28px minmax(0,1fr) auto auto}.share-card .share-tiles[data-share-chosen] .share-item__look{grid-column:3 / -1;grid-row:2}}
+/* FR-539: the Share page spends its room on the card: the title in the page bar, the status line just under it, and
+   the card on the sheet itself, with no frame of its own */
+.pagebar__ctl>.share-title{margin:0;font-size:17px;font-weight:600;letter-spacing:-.01em;line-height:1.3}
+.share-page>.share-status{margin:0 0 4px}
+.share-page>.share-card{max-width:680px;margin:8px 0 0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;gap:16px}
+/* FR-540: the tighter share card: no headings; the list and Add in one box, rows dragged to move; the people field
+   holds who can open it; one row with Share, Cloudflare and Options; the terms said under it */
+.share-page>.share-card{gap:10px}
+.share-card .share-list{display:block;border:1px solid var(--line);border-radius:var(--radius-sm);overflow:visible}
+.share-card .share-list>.share-tiles[data-share-chosen]{border:0;border-radius:0}
+.share-card .share-tiles[data-share-chosen] .share-item{grid-template-columns:12px 16px 24px minmax(0,auto) minmax(0,1fr) auto auto;gap:8px;padding:4px 8px;cursor:grab}
+.share-card .share-tiles[data-share-chosen] .share-item::before{grid-column:2}
+.share-card .share-tiles[data-share-chosen] .share-item__grip{grid-column:1;grid-row:1;width:8px;height:14px;opacity:.35;background:radial-gradient(circle,currentColor 1.2px,transparent 1.4px) 0 0/4px 4px;color:var(--ink-3)}
+.share-card .share-tiles[data-share-chosen] .share-item:hover .share-item__grip{opacity:.8}
+.share-card .share-tiles[data-share-chosen] .share-item__pic{grid-column:3;width:24px;height:24px;border-radius:6px;background:none}
+.share-card .share-tiles[data-share-chosen] .share-item__name{grid-column:4;font-size:13.5px;white-space:nowrap}
+.share-card .share-tiles[data-share-chosen] .share-item__look{grid-column:5;border-color:transparent;background:none;padding:2px 6px;color:var(--ink-3)}
+.share-card .share-tiles[data-share-chosen] .share-item__look:placeholder-shown{opacity:0}
+.share-card .share-tiles[data-share-chosen] .share-item:is(:hover,:focus-within) .share-item__look:placeholder-shown{opacity:1}
+.share-card .share-tiles[data-share-chosen] .share-item__look:not(:placeholder-shown)::before{content:"· "}
+.share-card .share-tiles[data-share-chosen] .share-item__move{grid-column:6;opacity:0}
+.share-card .share-tiles[data-share-chosen] .share-item:focus-within .share-item__move{opacity:1}
+.share-card .share-tiles[data-share-chosen] .share-item__on{grid-column:7}
+.share-card .share-tiles[data-share-chosen] .share-item.is-dragging{opacity:.5;background:var(--well)}
+.share-card .share-list>.share-more{display:block;border-top:1px dashed var(--line)}
+.share-card .share-list>.share-more>summary.share-add{display:flex;width:100%;box-sizing:border-box;border:0;border-radius:0;padding:5px 10px;color:var(--ink-3);font-weight:500}
+.share-card .share-list>.share-more>summary.share-add:hover{color:var(--ink);background:var(--well)}
+.share-card .share-chips{padding:4px 6px;gap:4px}
+.share-card .share-chip{padding:1px 2px 1px 8px;font-size:12px}
+.share-card .share-chips__in{padding:3px 2px;font-size:13px}
+.share-access-seg{display:inline-flex;margin-left:auto;padding:2px;gap:2px;border-radius:6px;background:var(--well)}
+.share-access-seg label{display:inline-flex;align-items:center;padding:2px 8px;border-radius:5px;font-size:12px;font-weight:500;color:var(--ink-2);cursor:pointer;white-space:nowrap}
+.share-access-seg input{position:absolute;opacity:0;pointer-events:none}
+.share-access-seg label:has(input:checked){background:var(--panel);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.share-access-seg label:has(input:focus-visible){outline:2px solid var(--focus)}
+.share-card .share-go{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.share-card .share-go__btn{padding:6px 18px;font-size:13.5px}
+.share-card .share-go .share-cf{display:inline-flex;align-items:center;gap:8px;margin:0;padding:0;border:0;background:none;flex:1;min-width:0}
+.share-card .share-go .share-cf[hidden]{display:none}
+.share-card .share-go .share-cf__say{font-size:12.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.share-card .share-go .share-cf__say .si{width:14px;height:14px}
+.share-card .share-go .share-cf[data-on] .share-cf__say{color:var(--ink-2)}
+.share-card .linkbtn{border:0;background:none;padding:0;font:inherit;font-size:12.5px;color:var(--ink-3);text-decoration:underline;cursor:pointer}
+.share-card .share-go__opts{margin-left:auto}
+.share-card .share-go__opts[aria-expanded=true]{background:var(--well)}
+.share-terms-say{margin:-4px 0 0;font-size:11.5px;color:var(--ink-3)}
+.share-terms-say[hidden]{display:none}
+.share-terms-say a{color:inherit}
+.share-card .share-options{border:0;padding:0}
+.share-card .share-options:not([open]){display:none}
+.share-card .share-options__body{margin-top:4px;padding-top:12px;border-top:1px solid var(--line)}
+@media (max-width:640px){.share-access-seg{margin-left:0}.share-card .share-tiles[data-share-chosen] .share-item{grid-template-columns:12px 16px 24px minmax(0,1fr) auto auto}.share-card .share-tiles[data-share-chosen] .share-item__look{grid-column:4 / -1;grid-row:2}}
+.page>.hero:empty{display:none}
+.share-page:has(>.share-card:first-child){padding-top:0}
+.share-page>.share-card:first-child{margin-top:0}
+.share-card .share-list>.share-more{width:100%;justify-self:stretch}
+.cmtbar .btn .si{width:15px;height:15px}
+.cmtbar [data-cmt-mode][aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.cmtbar .cmt-n{min-width:32px;justify-content:center;font-variant-numeric:tabular-nums}
+.toolbar>.cmtbar{flex:none}
+/* in a journey's toolbar on a narrower window the two labelled buttons keep only their icons (named on hover and for a screen reader) */
+@media (max-width:1279px){.toolbar .cmtbar [data-cmt-mode]>span,.toolbar .cmtbar [data-cmt-copy] .lab{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.toolbar .cmtbar :is([data-cmt-mode],[data-cmt-copy]){width:32px;padding:0;justify-content:center}}
+/* The document toolbar (FR-519 to FR-523): every control of the page on one compact line, no taller than the header.
+   Navigation on the left; then the prompt, Comment with Copy for agent, Share and Design settings, to the right edge. */
+.pagebar{box-sizing:border-box;min-height:36px;padding-top:4px;padding-bottom:4px;gap:6px}
+.pagebar__acts{gap:6px}
+@media (min-width:881px){.pagebar__acts{flex:none}}
+.pagebar__ctl{flex:0 1 auto;overflow:hidden}
+.pagebar :is(.btn,summary.btn){font-size:12px;line-height:18px;padding:3px 8px}
+.pagebar :is(.btn,summary.btn).icon{padding:3px 5px}
+.pagebar .btn .si{width:15px;height:15px}
+/* The prompt as a control (FR-520): its own icon in the AI ring, copying in one click; its name is in the menu. */
+.barprompt{display:inline-flex;flex:none}
+.barprompt .prompt{margin:0;padding:0}
+.barprompt .pbar{gap:0}
+.barprompt .ptext{display:none}
+.barprompt .lab{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.barprompt .split>.btn{padding:3px 6px}
+.barprompt .split>.btn.icon{padding:3px 2px}
+.barprompt .ring::before{filter:blur(6px);opacity:.35}
+.pmenu-h{display:none;margin:4px 10px 6px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.barprompt .pmenu-h{display:block}
+.toolbar>.barprompt{align-self:center}
+/* Comment (FR-521): one button; the count joins it once a comment is open. Copy for agent is an icon. */
+.cmtbar .split>.btn.cmt-n{margin-left:-1px;min-width:26px;padding-left:6px;padding-right:6px;border-radius:0 var(--radius-sm) var(--radius-sm) 0;justify-content:center}
+.cmtbar .split>.btn[hidden]{display:none}
+.cmtbar .split>.btn:has(+.btn[hidden]){border-radius:var(--radius-sm)}
+@media (max-width:760px){.pagebar .cmtbar .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+/* Share (FR-523): Share for review, Copy link, Print or PDF. */
+details.sharepop .menu{width:220px;padding:6px;gap:0}
+/* Read it as (FR-578): the brief's lens, a short list; the current one is ticked. */
+details.brief-lens .menu{width:200px;padding:6px;gap:0}
+details.doc-toc .menu{width:240px;max-height:min(70vh,520px);overflow-y:auto;padding:6px;gap:0}
+.btngroup>details:is(.brief-lens,.doc-toc){display:flex}
+.btngroup>:is(.brief-lens,.doc-toc)>summary.btn{min-height:30px}
+.brief-lens__h{margin:2px 10px 6px;font-size:12px;color:var(--ink-3)}
+.brief-lens ul{list-style:none;margin:0;padding:0}
+.briefdoc>.briefpart[hidden]{display:none}
+/* The brief as a well-set document (FR-581 to FR-586): a title block, then numbered parts; a page of paper, not slides. */
+.briefdoc{--brief-serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--brief-accent:#1a56db}
+.briefdoc .briefcover{margin:0 0 14pt;padding:0 0 14pt;border-bottom:1px solid var(--doc-rule)}
+.briefdoc .briefcover__kicker{margin:0;font-size:9pt;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--doc-ink-2)}
+.briefdoc .briefcover__name{margin:3pt 0 4pt;font-family:var(--brief-serif);font-size:26pt;font-weight:400;line-height:1.2;letter-spacing:0;color:var(--doc-ink)}
+.briefdoc .briefcover__tagline{margin:0 0 12pt;font-size:13pt;line-height:1.45;color:var(--doc-ink-2);max-width:36em}
+.briefdoc .briefcover__open{margin:0 0 12pt;font-size:10.5pt;color:var(--doc-ink-2)}
+.briefdoc .briefcover__open b,.briefdoc .briefopen>b,.briefdoc .briefnote>b{display:inline-block;margin-right:6pt;font-size:8pt;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#a15c00}
+.briefdoc .briefcover__who{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10pt 24pt;margin:0 0 10pt}
+.briefdoc .briefcover__quote{flex:1 1 220px;margin:0;padding:0 0 0 12pt;border-left:2px solid var(--doc-rule)}
+.briefdoc .briefcover__quote p{margin:0;font-family:var(--brief-serif);font-size:12pt;font-style:italic;line-height:1.45;color:var(--doc-ink)}
+.briefdoc .briefcover__quote cite{display:block;margin-top:3pt;font-size:9pt;font-style:normal;color:var(--doc-ink-2)}
+.briefdoc .briefcover__open{margin:0 0 10pt;font-size:10pt;color:var(--doc-ink-2)}
+.briefdoc .briefcover__meta{margin:0;font-size:9pt;color:var(--doc-ink-2)}
+.doc-toc ol{margin:0;padding:0;list-style:none;counter-reset:chap}
+.doc-toc li{counter-increment:chap;margin:0}
+.doc-toc li.doc-toc__app{counter-increment:none;margin-top:4px;padding-top:4px;border-top:1px solid var(--line)}
+.doc-toc a{display:flex;align-items:baseline;gap:8px;padding:7px 10px;border-radius:6px;font-size:13px;font-weight:500;color:var(--ink);text-decoration:none}
+.doc-toc li:not(.doc-toc__app) a::before{content:counter(chap,decimal-leading-zero);flex:none;font-size:11px;font-weight:700;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.doc-toc a:hover{background:var(--well)}
+.doc-toc a:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+/* the story (FR-589): plain story headings at document size, body text as written, questions in the margin */
+.briefdoc .briefpart{margin:0;padding:10pt 0 0}
+.briefdoc .briefpart .section h2{display:flex;align-items:baseline;gap:8pt;margin:0 0 4pt;font-family:var(--brief-serif);font-size:17pt;line-height:1.25}
+.briefdoc .briefcover__for{display:flex;flex-wrap:wrap;align-items:center;gap:6pt 14pt;margin:0;font-size:10.5pt;color:var(--doc-ink-2)}
+.briefdoc .briefcover__for a{display:inline-flex;align-items:center;gap:6pt;color:var(--doc-ink);text-decoration:none}
+.briefdoc .briefcover__for a:hover b{text-decoration:underline}
+.briefdoc .briefcover__for .face,.briefdoc .briefwho .face{display:inline-grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;background:var(--doc-head);object-fit:cover;font-size:10px;font-weight:700;color:var(--doc-ink-2)}
+.briefdoc .briefcover__for small{font-size:9pt;color:var(--doc-ink-2)}
+.briefdoc .briefbody{min-width:0;max-width:38em}
+.briefdoc .briefbody>*+*{margin-top:6pt}
+.briefdoc .briefwho p{margin:0 0 6pt;line-height:1.5}
+.briefdoc .briefwho a{display:inline-flex;align-items:center;gap:6pt;margin-right:4pt;color:var(--doc-ink);text-decoration:none;vertical-align:middle}
+.briefdoc .briefrun{font-family:var(--brief-serif);font-style:italic;color:var(--brief-accent)}
+.briefdoc .briefsub{margin:10pt 0 3pt;font-size:9pt;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--doc-ink-2)}
+.briefdoc .briefsc{margin:2pt 0 0;padding-left:0;list-style:none}
+.briefdoc .briefsc li{margin:0 0 5pt;line-height:1.45}
+.briefdoc .briefsc code{margin-right:6pt;font-size:8.5pt;color:var(--doc-ink-2)}
+.briefdoc .briefcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4pt 24pt;max-width:none}
+.briefdoc .briefcols>div>.briefsub:first-child{margin-top:2pt}
+.doc-toc ol[data-brief-toc] li:not(.doc-toc__app) a::before{content:none}
+.briefdoc .briefchap{display:grid;grid-template-columns:minmax(0,1fr);gap:4pt 18pt}
+.briefdoc .briefchap:has(>.briefnotes){grid-template-columns:minmax(0,1fr) 150pt}
+.briefdoc .briefchap .prose{max-width:38em}
+.briefdoc .briefchap .prose>p{margin:0 0 6pt}
+.briefdoc .briefchap ul.rows{display:flex;flex-direction:column;gap:10pt;margin:2pt 0 8pt;padding:0;list-style:none}
+.briefdoc .briefchap ul.rows>li{display:block;margin:0}
+.briefdoc .briefchap ul.rows .row{display:grid;grid-template-columns:36px auto minmax(0,1fr);align-items:center;column-gap:10pt;row-gap:1pt}
+.briefdoc .briefchap ul.rows .row>.who{display:contents}
+.briefdoc .briefchap ul.rows .face{display:inline-grid;place-items:center;grid-row:1 / span 2;width:36px;height:36px;border-radius:50%;background:var(--doc-head);object-fit:cover;font-size:12px;font-weight:700;color:var(--doc-ink-2)}
+.briefdoc .briefchap ul.rows .name{grid-column:2;margin:0;font-size:11pt}
+.briefdoc .briefchap ul.rows .pill{grid-column:3;justify-self:start;margin:0;font-size:8.5pt;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--doc-ink-2)}
+.briefdoc .briefchap ul.rows .meta{grid-column:2 / -1;margin:0;font-size:10.5pt;line-height:1.45;color:var(--doc-ink-2)}
+.briefdoc .briefchap ul.rows .row:not(:has(.face)){display:block}
+.briefdoc .briefq{font-style:italic;color:var(--doc-ink-2)}
+.briefdoc .briefnotes{display:flex;flex-direction:column;gap:6pt;padding-left:10pt;border-left:2px solid #f2d3a6}
+.briefdoc .briefnote{margin:0;font-size:9pt!important;line-height:1.45!important;color:var(--doc-ink-2)!important}
+.briefdoc .briefnote>b{display:block;margin:0 0 2pt}
+.briefdoc .briefopen{padding:8pt 12pt;border-radius:4px;background:#fdf6ec}
+.briefdoc .briefopen p{margin:2pt 0 0;color:var(--doc-ink-2)}
+.briefdoc .briefpart--group{margin-top:14pt;padding-top:10pt;border-top:1px solid var(--doc-rule)}
+.briefdoc .briefgroup h2{margin:0 0 4pt;font-size:10pt!important;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--doc-ink-2)}
+.briefdoc .briefgroup .note{margin:0;font-size:10pt;color:var(--doc-ink-2)}
+@media (max-width:760px){
+  .briefdoc .briefchap,.briefdoc .briefchap:has(>.briefnotes){grid-template-columns:minmax(0,1fr);padding-left:0}
+  .briefdoc .briefcols{grid-template-columns:minmax(0,1fr)}
+  .briefdoc .briefnotes{padding:0 0 0 10pt}
+}
+@media print{
+  .briefdoc .briefpart .section h2{break-after:avoid}
+}
+.share-act{box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:8px 10px;border:0;border-radius:6px;background:transparent;font:inherit;font-size:13px;font-weight:500;line-height:18px;color:var(--ink);text-align:left;text-decoration:none;cursor:pointer}
+.share-act:hover{background:var(--well)}
+.share-act:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;background:var(--well)}
+.share-act .si{flex:none;width:16px;height:16px;color:var(--ink-3)}
+.share-act[data-copy-state="ok"]{color:var(--s-ready)}
+/* The Workspace (FR-522): the status first, Comment on the readiness row's own line. */
+.ws-band{position:relative}
+
+/* A bar whose only control is still hidden (Comment before Pipeup runs) shows nothing. */
+.pagebar:has(>.pagebar__ctl:empty):not(:has(>.pagebar__acts>:not([hidden]))){display:none}
+/* The toolbar is one joined strip (FR-519, FR-528, as the shared copy has it): Comment with its badge, Copy for agent,
+   the prompt, the page's actions, Share and Design settings share one outline with a hairline between. The prompt is a
+   segment of it: its sparkle turns through the AI colours with a soft glow of its colour, and a caret opens its menu;
+   no ring, no label (its name is in the tooltip and at the top of its menu). */
+.btngroup>.barprompt{display:flex;align-items:stretch}
+.btngroup>.barprompt :is(.prompt,.pbar,.ring,.split){display:flex;align-items:stretch;margin:0;padding:0;gap:0;background:none;border:0;border-radius:0;box-shadow:none;isolation:auto;animation:none}
+.btngroup>.barprompt .ring::before{content:none}
+.btngroup>.barprompt .ptext,.btngroup>.barprompt .pdesc{display:none}
+.btngroup>.barprompt .split{position:relative}
+.btngroup>.barprompt .split>.btn{padding:3px 7px}
+.btngroup>.barprompt .split>.btn.icon{display:inline-flex;align-items:center;justify-content:center;width:22px;min-width:22px;padding:0;line-height:0}
+.btngroup>.barprompt .split>.btn.icon .si{width:12px;height:12px}
+/* The sparkle copies on its own; the chevron opens the whole control (FR-574, FR-588): pointing at the sparkle lights
+   the sparkle alone, pointing at the chevron (or its menu being open) lights both. */
+.btngroup>.barprompt .split>[data-copy]:hover{background:var(--well)}
+.btngroup>.barprompt .split:has(>[data-prompt-menu]:hover,>[data-prompt-menu][aria-expanded=true])>.btn{background:var(--well)}
+.btngroup>.barprompt [data-copy] .i-copy{animation:ai-hue 8s linear infinite;filter:drop-shadow(0 0 2.5px color-mix(in srgb,currentColor 70%,transparent))}
+@keyframes ai-hue{0%,100%{color:#7C5CFF}20%{color:#2F80ED}40%{color:#14B8A6}60%{color:#F59E0B}80%{color:#EC4899}}
+@media (prefers-reduced-motion:reduce){.btngroup>.barprompt [data-copy] .i-copy{animation:none;color:#7C5CFF}}
+html[data-motion=still] .btngroup>.barprompt [data-copy] .i-copy{animation:none;color:#7C5CFF}
+.btngroup>.sharepop>summary.btn{min-height:30px}
+.btngroup>details.sharepop{display:flex}
+
+/* The Workspace (FR-549): its readiness row and one strip of controls sit in the sticky header beside its name; the
+   page has no bar of its own above it. */
+.pagehead>.actions:has(>.ws-band--head){flex:0 1 auto;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:10px}
+.ws-band.ws-band--head{flex:1;min-width:0;margin:0;padding:0;border:0}
+.ws-band--head .wzx-row{padding:2px 8px}
+.ws-head__acts{flex:none}
+main.page>.pagebar:not(:has(.pagebar__ctl>*)):not(:has(.btngroup>*)){display:none}
+.pagehead>.actions:has(>.head__acts){display:flex;align-items:center;gap:10px}
+.head__acts{flex:none}
+/* The header's controls end at the panel's right edge, not the text's (FR-549). */
+@media (min-width:761px){.pagehead>.actions:has(>.head__acts,>.ws-head__acts){margin-right:-32px}}
+/* The prompt's sparkle and its arrow are one control (FR-551): square inside the strip, no line between them, and both
+   shaded while its menu is open, so the menu reads as the prompt's. */
+.btngroup>.barprompt .split>.btn{border-radius:0}
+.btngroup>.barprompt .split>.btn.icon{border-left:0;box-shadow:none}
+.btngroup>.barprompt:has([data-prompt-menu][aria-expanded=true]){background:var(--well)}
+.btngroup>.barprompt:has([data-prompt-menu][aria-expanded=true]) .split>.btn{background:transparent}
+/* Like every segment of the strip, the prompt has a divider on its left; its arrow turns over while its menu is open. */
+.btngroup>.barprompt .split>.btn[data-copy]{border-left:1px solid var(--line);margin-left:-1px}
+.btngroup>.barprompt [data-prompt-menu] .si{transition:transform var(--settle) var(--ease)}
+.btngroup>.barprompt [data-prompt-menu][aria-expanded=true] .si{transform:rotate(180deg)}
+/* On a wide window the step's guidance (its name, purpose and links) sits beside the screen, not under it (FR-553): the
+   screen keeps the room it needs and the page does not scroll to reach the guidance. */
+@media (min-width:1200px) and (min-height:640px){
+  .main:not(.in-board) .screens{flex-direction:row;align-items:flex-start;gap:20px}
+  .main:not(.in-board) .screens>.stagewrap{flex:1 1 auto;min-width:0}
+  .main:not(.in-board) .screens>.panel>:is(nav,.guide){grid-column:1}
+  .main:not(.in-board) .screens>.panel{flex:0 0 280px;width:280px;position:sticky;top:calc(var(--pagebar-top,0px) + 12px);display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:16px;max-height:calc(100vh - var(--pagebar-top,0px) - 24px);overflow-y:auto}
+}
+.pagehead>.actions:has(>.head__ctl){display:flex;align-items:center;gap:10px}
+.head__ctl{display:flex;align-items:center;margin-right:auto}
+/* On a phone the header's strip never runs off the side (FR-549): the controls take the header's width and wrap into
+   rows, as the page bar did; the specification's count and Only what changed take the first row, its buttons the
+   second, Present and Document as their icons; the strip's popovers open across the header under its last row. */
+@media (max-width:760px){
+  html:not(.reviewing) .pagehead:has(>.actions>:is(.head__acts,.ws-head__acts)){position:relative}
+  html:not(.reviewing) .pagehead>.actions>:is(.head__acts,.ws-head__acts),html:not(.reviewing) .pagehead>.actions>:is(.head__acts,.ws-head__acts) details.pop{position:static}
+  html:not(.reviewing) .pagehead>.actions>:is(.head__acts,.ws-head__acts) details.pop>.menu{left:16px;right:16px;width:auto;max-width:none}
+  .pagehead>.actions:has(>.head__acts){flex:1 1 100%;min-width:0;margin-left:0;flex-wrap:wrap;justify-content:flex-end;row-gap:8px}
+  .pagehead>.actions>.head__acts{flex:0 1 auto;flex-wrap:wrap;min-width:0;max-width:100%}
+  .pagehead>.actions>.head__acts:has(>.out-spec-progress){flex:1 1 100%}
+  .pagehead>.actions>.head__acts>.btn{justify-content:center;min-width:0}
+  .pagehead>.actions>.head__acts>.pop>summary.btn>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pagehead>.actions>.head__acts:has(>.out-spec-progress)>.out-spec-progress{flex:1 1 auto;min-width:0}
+  .pagehead>.actions>.head__acts:has(>.out-spec-progress)::after{content:"";order:1;flex:0 0 100%;height:0}
+  .pagehead>.actions>.head__acts:has(>.out-spec-progress)>:is(.pop,.btn,.cmtbar){order:2;border-top:1px solid var(--line)}
+  .pagehead>.actions>.head__acts:has(>.out-spec-progress)>:is(.pop,.btn){flex:1 1 0;min-width:52px}
+  .pagehead>.actions>.head__acts:has(>.out-spec-progress)>.pop>summary.btn{justify-content:center;width:100%;min-width:0}
+  .pagehead>.actions>.head__acts:has(>.out-spec-progress)>:is(.btn[data-deck-act="present"],.btn[data-spec-close]){font-size:0;gap:0;flex:0 0 52px}
+  .pagehead>.actions>.head__acts:has(>.out-spec-progress)>:is(.btn[data-deck-act="present"],.btn[data-spec-close]) .si{width:18px;height:18px}
+}
+/* The journey toolbar (FR-553): the persona's face before the title, the stepper last, and every control as tall as the
+   stepper's buttons, the status badge too. */
+.toolbar>.who{order:-1}
+.toolbar>:is(.pop,.confirm-st)>:is(summary.btn,.btn),.toolbar>.confirm-st>.btn,.toolbar>.confirm-st>.confirm-pop>summary.btn,.toolbar>.pill{min-height:32px;box-sizing:border-box;display:inline-flex;align-items:center}
+.toolbar>.pill{padding-top:0;padding-bottom:0}
+/* The status and its Confirm (or Change) are one joined control (FR-554): the status the left segment, the button the
+   right, both with the strip's border and height; the button looks like the toolbar's other buttons. */
+.toolbar>.pill:has(+.confirm-st:not(:empty)){border:1px solid var(--line-2);border-right:0;border-radius:var(--radius-sm) 0 0 var(--radius-sm);background:var(--panel)}
+/* The button meets the status at any width: it takes back exactly the strip's gap (FR-554). */
+.toolbar>.pill+.confirm-st:not(:empty){margin-left:calc(-1 * var(--tb-gap,12px))}
+.toolbar>.pill+.confirm-st:not(:empty)>.confirm-pop>summary.btn{border:1px solid var(--line-2);border-radius:0 var(--radius-sm) var(--radius-sm) 0;background:var(--panel);box-shadow:none;color:var(--ink)}
+.toolbar>.pill+.confirm-st:not(:empty)>.confirm-pop>summary.btn:hover,.toolbar>.pill+.confirm-st>.confirm-pop[open]>summary.btn{background:var(--well)}
+/* In the header the readiness row fits its room: a smaller dial, and pictures that do not fit step aside (app.js fitSparks). */
+.ws-band--head .wzx-sparks,.ws-band--head .wzx-row .wzx-sparks{overflow:hidden;gap:16px;flex-wrap:nowrap}
+.ws-band--head .wzx-row{flex-wrap:nowrap;align-items:center}
+/* The row takes only the room its pictures need, against the toolbar on the right; the path keeps the rest. Both are
+   the toolbar strip's height (32px). */
+.ws-band.ws-band--head{flex:0 1 auto;min-width:0}
+.ws-band--head .wzx-row{box-sizing:border-box;height:32px;min-height:0;padding-top:0;padding-bottom:0}
+.ws-band--head .wzx-sparks{flex:0 1 auto}
+.ws-band--head .gauge--lg{zoom:.7}
+.pagehead>nav{flex:1 1 auto;min-width:0}
+.ws-band--head .wzx-sparks>[hidden],.ws-band--head .wz-cols>i[hidden]{display:none}
+.ws-band--head .gauge--lg{zoom:.8}
+/* On a phone (FR-549): the toolbar strip sits at the right end of the top bar, beside the path; the header under it
+   holds the dial (and on the Workspace the readiness row, across the whole row) and stays pinned under the top bar. */
+@media (max-width:760px){
+  html:not(.reviewing) .frame>.main>.pagehead:has(.head__acts,.ws-head__acts){position:sticky;top:var(--side-h,53px);z-index:calc(var(--z-side) + 1);overflow:visible}
+  .pagehead>.actions:has(>.head__acts,>.ws-head__acts){flex:1 1 100%;width:100%;min-width:0;margin:0;justify-content:flex-start}
+  .ws-band.ws-band--head{flex:1 1 auto}
+  /* with the whole row to itself, the readiness row spreads its pictures across it, up to the arrow */
+  .ws-band--head .wzx-row{width:100%}
+  .ws-band--head .wzx-sparks{flex:1 1 auto;justify-content:space-between;margin-right:12px}
+  html:not(.reviewing) .frame>.main>.pagehead>.actions>:is(.head__acts,.ws-head__acts):not(:has(>.out-spec-progress)){position:absolute;right:12px;top:calc(var(--side-h,53px) / -2 - 16px);z-index:1}
+  html:has(.pagehead :is(.head__acts,.ws-head__acts)):not(:has(.pagehead :is(.head__acts,.ws-head__acts)>.out-spec-progress)) .side .side-top{box-sizing:border-box;max-width:calc(100% - var(--head-acts-w,100px));min-width:0;overflow:hidden}
+  html:has(.pagehead :is(.head__acts,.ws-head__acts)):not(:has(.pagehead :is(.head__acts,.ws-head__acts)>.out-spec-progress)) .side .side-top .crumbs{flex-wrap:nowrap;min-width:0;overflow-x:auto;white-space:nowrap}
+  /* a header left with only the dial: the dial and the readiness row start at the left edge */
+  html:not(.reviewing) .frame>.main>.pagehead>.actions:has(>:is(.head__acts,.ws-head__acts)):not(:has(>:is(.head__acts,.ws-head__acts)>.out-spec-progress)){justify-content:flex-start}
+}
+
+/* System contracts use the paper document, with wrapping messages and no empty screen column. */
+.system-doc .jdoc-top{display:block}
+.system-doc .tbl code{white-space:normal;overflow-wrap:anywhere}
+.system-doc>* , .system-doc .jdoc-step>*{min-width:0}
+.system-doc .tbl{table-layout:fixed}
+.system-doc code{white-space:normal;overflow-wrap:anywhere}
+.system-doc .flowwrap{max-width:100%}
+.system-doc :is(.jdoc-step,#flow,#storyboard){scroll-margin-top:calc(var(--pagehead-h,var(--rail,56px)) + var(--side-h,0px) + 16px)}
+@media (max-width:760px){.system-doc .tablewrap{overflow-x:auto}.system-doc .tbl{display:table;min-width:32rem}}
+
+/* System journey previews: authored component steps, without screen or portrait placeholders. */
+.sys-preview{min-width:0;margin-top:10px}
+.sys-preview__head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:12px;color:var(--ink-3);margin-bottom:6px}
+.sys-preview__head a{color:var(--ink-2);text-underline-offset:3px}
+.sys-preview__path{overflow-x:auto;padding:10px 0 6px 6px;margin-left:-6px}
+.sys-preview__path:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.sys-preview__path ol{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(148px,1fr);gap:22px;list-style:none;margin:0;padding:0}
+.sys-preview__path li{position:relative;min-width:0;display:grid}
+.sys-preview__path li:not(:last-child)::after{content:"→";position:absolute;right:-17px;top:20px;color:var(--ink-3);font-size:14px}
+.sys-preview__node{position:relative;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;column-gap:8px;row-gap:3px;padding:10px;border:1px solid var(--line-2);border-radius:2px;color:var(--ink);text-decoration:none}
+.sys-preview__node:hover{border-color:var(--ink-2)}
+.sys-preview__n{position:absolute;top:-8px;left:-5px;padding:0 4px;background:var(--panel);color:var(--ink-3);font-size:11px;font-weight:600;line-height:16px}
+.sys-preview__component{font-size:12px;line-height:1.4;color:var(--ink-2);font-weight:600;overflow-wrap:anywhere}
+.sys-preview__action{grid-column:1;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.sys-preview__notes{display:grid;gap:4px;margin:6px 0 0;font-size:13px;line-height:1.5}
+.sys-preview__notes>div{display:grid;grid-template-columns:70px minmax(0,1fr);gap:8px}
+.sys-preview__notes dt{font-size:12px;color:var(--ink-3)}
+.sys-preview__notes dd{margin:0;overflow-wrap:anywhere}
+.sys-preview__notes a{color:inherit;text-underline-offset:3px}
+.sys-preview__notes a .sys-preview__component{margin-right:4px}
+@media(max-width:760px){
+  .sys-preview__path ol{grid-auto-flow:row;grid-template-columns:minmax(0,1fr);grid-auto-columns:auto;gap:18px}
+  .sys-preview__node{grid-template-columns:minmax(70px,100px) minmax(0,1fr);gap:8px;padding:8px}
+  .sys-preview__action{grid-column:2}
+  .sys-preview__path li:not(:last-child)::after{content:"↓";left:12px;right:auto;top:auto;bottom:-18px}
+  .sys-preview__notes>div{grid-template-columns:minmax(0,1fr);gap:0}
+}
+
+.crumbs:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.crumbs li:focus-within{outline:2px solid var(--focus);outline-offset:-2px}
