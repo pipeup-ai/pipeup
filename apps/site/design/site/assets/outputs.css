@@ -132,9 +132,19 @@
 .ds-root .out-asks--many { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ds-space-3); }
 .ds-root .out-asks--many .out-ask { padding: var(--ds-space-3) var(--ds-space-4); }
 .ds-root .out-asks--many .out-ask__q { font-size: var(--ds-text-size-sm); }
-.ds-root .out-asks--most { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ds-root .out-asks--most { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--ds-space-2); }
+.ds-root .out-asks--most .out-ask { gap: var(--ds-space-1); padding: var(--ds-space-2) var(--ds-space-3); }
+/* a sparkline under a slide's point: the series beside its name, at the size of the words (FR-345) */
+.ds-root .out-spark { margin: 0; color: var(--ds-color-text-muted); font-size: var(--ds-text-size-lg); }
+/* on a slide the sparkline is read from across the room: sized to the slide's words, not body text */
+.ds-root .out-spark .ds-sparkline__plot { width: calc(var(--ds-text-size-2xl) * 6); height: var(--ds-text-size-2xl); }
+.ds-root .out-spark .ds-sparkline__value { font-size: var(--ds-text-size-xl); color: var(--ds-color-text-default); }
 /* a list of titled rows (where it stands, what is next): each row's note sits right under its title */
 .ds-root .out-points--rows > li { row-gap: var(--ds-space-1); }
+/* a slide's list of titled rows (where it runs, success criteria, decisions): dense enough for six rows of prose */
+.ds-root.out-slide .out-points--list { gap: var(--ds-space-3); }
+.ds-root.out-slide .out-points--list > li { font-size: var(--ds-text-size-md); line-height: var(--ds-text-leading-body); }
+.ds-root .out-points--list .out-row { flex-wrap: wrap; column-gap: var(--ds-space-3); }
 /* the decisions waiting on the stakeholders (Team's Waiting on): one solid card per owner, the count large */
 .ds-root .out-decide__card { gap: var(--ds-space-3); padding: var(--ds-space-5); border-style: solid; border-color: var(--ds-color-border-default); background: var(--ds-color-surface-default); }
 .ds-root .out-decide__n { font-size: var(--ds-text-size-4xl); font-weight: var(--ds-text-weight-strong); line-height: 1; letter-spacing: var(--ds-text-tracking-display); }
@@ -183,6 +193,8 @@
 .ds-root.out-slide .out-ask__q { font-size: var(--ds-text-size-xl); line-height: var(--ds-text-leading-body); }
 .ds-root.out-slide .out-ask .ds-text-eyebrow { font-size: var(--ds-text-size-md); }
 .ds-root.out-slide .out-asks--many .out-ask__q { font-size: var(--ds-text-size-lg); }
+.ds-root.out-slide .out-asks--most .out-ask__q { font-size: var(--ds-text-size-md); line-height: var(--ds-text-leading-tight); }
+.ds-root.out-slide .out-asks--most .out-ask .ds-text-eyebrow { font-size: var(--ds-text-size-sm); }
 
 /* ---------- pictures of the product: a window, the screen's mock as a still, the proof picture over it ---------- */
 .ds-root .out-window { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: var(--ds-radius-surface); background: var(--ds-color-surface-raised); box-shadow: var(--ds-shadow-frame); }
@@ -195,7 +207,7 @@
 /* A phone or tablet screen in a window keeps a phone's or tablet's width, centred, so it never runs taller than its slide or card. */
 .ds-root .out-window:has(> .out-mock--phone) { width: min(100%, 220px); margin-inline: auto; justify-self: center; align-self: center; }
 .ds-root .out-window:has(> .out-mock--tablet) { width: min(100%, 320px); margin-inline: auto; justify-self: center; align-self: center; }
-.out-mock__fit { position: absolute; top: 0; left: 0; transform: scale(var(--out-k, 0.25)); transform-origin: 0 0; pointer-events: none; }
+.out-mock__fit { position: absolute; top: 0; left: 0; transform: scale(0.25); transform-origin: 0 0; pointer-events: none; }
 .out-mock__fit > .clone { display: block; }
 .out-mock__shot { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: top left; }
 .out-mock__shot[hidden] { display: none; }
@@ -516,3 +528,66 @@ html.out-page-spec .out-specframe .page { margin: 0 auto; }
 .out-deck__menu-panel .menu-h { margin: 2px 0 0; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #6b6b72; }
 .out-deck__menu-panel .out-deck__mode, .out-deck__menu-panel .out-deck__palette { display: flex; }
 .out-btn--dark, .out-deck__bar [data-deck-act="present"] { background: #121214; border-color: #121214; color: #fff; }
+
+/* Screens stand out from the slide in light and dark (FR-356): each sits on a tinted mat with a strong hairline and a
+   lifted shadow, so a light screen never melts into a light slide, nor a dark one into a dark slide. */
+.ds-root.out-slide .out-window { box-shadow: 0 0 0 var(--ds-border-width-strong) var(--ds-color-border-strong), var(--ds-shadow-lifted); }
+.ds-root.out-slide .out-scene__pic { background: color-mix(in srgb, var(--ds-color-text-default) 12%, var(--ds-color-surface-default)); box-shadow: 0 0 0 var(--ds-border-width-strong) var(--ds-color-border-strong); }
+.ds-root.out-slide .out-scene__pic > .out-mock { inset: var(--ds-space-3); height: auto; border-radius: var(--ds-radius-control); box-shadow: 0 0 0 var(--ds-border-width) var(--ds-color-border-strong), var(--ds-shadow-raised); }
+/* On the title slide the window keeps no caption: the slide's own colours would leave it unreadable on the bar */
+.ds-root.out-slide--title .out-window__bar span { visibility: hidden; }
+/* the Pitch's product slide: one screen, large (FR-348) */
+.ds-root.out-slide--showcase .out-window--hero { flex: 1 1 auto; min-height: 0; }
+/* Dense charts on slides (FR-343): a long matrix keeps every row on the slide, smaller marks, no space between rows */
+.ds-root.out-slide .ds-chart--dense { font-size: var(--ds-text-size-sm); line-height: var(--ds-text-leading-tight); gap: var(--ds-space-2); }
+.ds-root.out-slide .ds-chart--dense .ds-chart__row { padding-block: 0; row-gap: 0; }
+.ds-root.out-slide .ds-chart--dense .ds-chart__label { font-size: inherit; line-height: var(--ds-text-leading-tight); }
+.ds-root.out-slide .ds-chart--dense .ds-chart__plot { gap: 0; }
+.ds-root.out-slide .ds-chart--dense.ds-chart--matrix .ds-chart__cell { width: var(--ds-space-3); height: var(--ds-space-3); }
+.ds-root.out-slide .ds-chart--dense .ds-chart__row--head { font-size: var(--ds-text-size-xs); }
+/* a group's label names its source: small, never set at the slide's size */
+.ds-root.out-slide .ds-chart__group-label { font-size: var(--ds-text-size-xs); letter-spacing: var(--ds-text-tracking-normal); text-transform: none; }
+/* A long who-holds-what table sits beside its point, not under it, so every row stays on the slide (FR-343) */
+.ds-root.out-slide--apart:has(.ds-chart--dense) .out-slide__body { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: var(--ds-space-7); align-items: start; align-content: start; }
+.ds-root.out-slide--apart:has(.ds-chart--dense) .out-slide__body > * { grid-column: 1; }
+.ds-root.out-slide--apart:has(.ds-chart--dense) .out-slide__body > :has(.ds-chart--dense), .ds-root.out-slide--apart:has(.ds-chart--dense) .out-slide__body > .ds-chart--dense { grid-column: 2; grid-row: 1 / span 4; }
+/* A point with its figures sits beside them, not above, so the chart keeps its rows on the slide (FR-202, FR-343) */
+.ds-root.out-slide--fact:has(.out-evidence .ds-chart) .out-slide__body { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: var(--ds-space-7); align-items: center; align-content: center; }
+.ds-root.out-slide--fact:has(.out-evidence .ds-chart) .out-headline { font-size: var(--ds-text-size-3xl); }
+
+/* ---------- the specification's review (FR-360): one section at a time ---------- */
+.ds-root .out-specnums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--ds-space-5); margin: var(--ds-space-6) 0 0; padding: 0; list-style: none; }
+.ds-root .out-specnums li { display: flex; flex-direction: column; gap: var(--ds-space-1); padding-top: var(--ds-space-3); border-top: var(--ds-border-width) solid var(--ds-color-border-strong); }
+.ds-root .out-specnums b { font-size: var(--ds-text-size-4xl); line-height: 1; font-variant-numeric: tabular-nums; }
+.ds-root .out-specnums span { color: var(--ds-color-text-muted); font-size: var(--ds-text-size-md); }
+.ds-root .out-specstep { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: var(--ds-space-6); align-items: start; flex: 1 1 auto; min-height: 0; }
+.ds-root .out-specstep--text { grid-template-columns: minmax(0, 1fr); }
+.ds-root .out-specstep__reqs { display: flex; flex-direction: column; gap: var(--ds-space-3); min-height: 0; overflow: auto; max-height: 100%; }
+.ds-root .out-reqs { display: flex; flex-direction: column; gap: var(--ds-space-4); margin: 0; padding: 0; list-style: none; }
+.ds-root .out-req { display: flex; flex-direction: column; gap: var(--ds-space-2); padding-bottom: var(--ds-space-3); border-bottom: var(--ds-border-width) solid var(--ds-color-border-default); }
+.ds-root .out-req__head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--ds-space-3); font-size: var(--ds-text-size-md); line-height: var(--ds-text-leading-body); }
+.ds-root .out-req__head code { font-family: var(--ds-font-family-mono); font-size: var(--ds-text-size-sm); color: var(--ds-color-text-muted); padding-top: 2px; }
+.ds-root .out-req__ac summary { cursor: pointer; color: var(--ds-color-text-muted); font-size: var(--ds-text-size-sm); }
+.ds-root .out-req__ac ul { margin: var(--ds-space-2) 0 0; padding-left: var(--ds-space-5); font-size: var(--ds-text-size-sm); color: var(--ds-color-text-muted); }
+.ds-root .out-req .reqask .note { font-size: var(--ds-text-size-sm); color: var(--ds-color-text-muted); }
+/* Changed since this reader last read it, in the filmstrip; Only what changed hides the rest */
+.out-deck__list li[data-changed] .out-deck__n::after { content: "Changed"; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--accent, #e7660f); color: #fff; font-size: 10px; font-weight: 600; letter-spacing: .02em; }
+.out-deck[data-only-changed] .out-deck__list li:not([data-changed]):not(:first-child) { display: none; }
+.out-spec-progress { font-size: 13px; color: var(--ink-3, #666); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.out-spec-changed { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2, #444); white-space: nowrap; cursor: pointer; }
+.out-spec-changed:has(input:disabled) { opacity: .55; cursor: default; }
+.btngroup .out-spec-changed:has(input:checked) { background: var(--ink); color: #fff; }
+.out-spec-changed:has(input:focus-visible) { outline: 2px solid var(--focus, currentColor); outline-offset: 2px; }
+/* the Specification's figures: a dense chart keeps a little air between its rows on the page (FR-363) */
+.docsheet .ds-chart--dense .ds-chart__row { padding-block: 2px; }
+/* Presenting inside a shared briefing (FR-405): the slide fills the frame below the review's header. */
+.out-presenting .out-deck__stage { position: fixed !important; inset: 0 !important; z-index: 2147483000; display: grid !important; place-items: center !important; align-content: center !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; border-radius: 0; background: #0b0b0d; box-shadow: none; }
+.out-presenting .out-deck__stage .out-deck__viewport { border-radius: 0; box-shadow: none; width: min(100vw, calc(100vh * 1280 / 720)); }
+
+/* An appendix of the specification as a page (FR-445): wide tables scroll inside the page, identifiers never break. */
+.appendix-doc, .prose.appendix-doc:has(>.tablewrap) { max-width: 100%; min-width: 0; }
+.appendix-doc .tablewrap { overflow-x: auto; max-width: 100%; }
+.appendix-doc td code, .appendix-doc th code { white-space: nowrap; }
+/* A chart's data table is for screen readers only, wherever the chart sits (not only inside the design system's
+   root), so it never widens the page; a block, since a table never shrinks below its content. */
+.ds-chart__table.ds-visually-hidden { display: block; position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }

@@ -11,6 +11,7 @@ import { read, ReadError } from "./read.mjs";
 import { comments, watch } from "./link.mjs";
 import * as browser from "./browser.mjs";
 import * as skills from "./skills.mjs";
+import { comment } from "./comment.mjs";
 
 // The page library, loaded only by the commands that sign or read a page: `skills` and `comments` need nothing built.
 const core = () => import("../dist/pipeup.core.js");
@@ -57,6 +58,10 @@ pipeup watch <page.html> [--agent <name>] [--port <number>]
 pipeup comments <page.html> [--all] [--json]
   Prints the comments the page has shared (open threads, or all with --all), as Markdown or, with --json, as data.
 
+pipeup comment --page <file.html> --anchor <data-pipeup-id> "<words>" [--quote "<words on the block>"]
+  Starts an open, signed review thread on a stable block. The owner must list this agent's key on the page first.
+  Prints the thread id to answer with pipeup reply. The owner resolves; the agent may mark addressed.
+
 pipeup reply --page <file.html> --thread <id> "<words>" [--addressed "<short note>"]
   Writes a signed reply (and, with --addressed, an addressed note) where the page reads replies: <file>.replies.js
   next to the page, or the file the page names. The page is the HTML file that runs Pipeup, never a file it shows.
@@ -92,6 +97,7 @@ const DOC = /<html\b[^>]*\sdata-pipeup-doc\s*=\s*["']([^"']+)["']/i;
  */
 const KNOWN = {
   agent: ["name", "page", "yes"],
+  comment: ["page", "anchor", "quote"],
   reply: ["page", "thread", "addressed", "print", "doc"],
   comments: ["all", "json"],
   watch: ["agent", "port"],
@@ -357,6 +363,12 @@ if (command === "agent") {
     console.log(
       `\nList this key on the page:\n  <html data-pipeup-agents="${identity.publicKey}">\nOr list it in one step: ${RUN} agent --page <page.html>`,
     );
+} else if (command === "comment") {
+  try {
+    await comment(args, { core, pageDoc, readPage, loadAgent, signedName, readReplies });
+  } catch (e) {
+    fail(e.message);
+  }
 } else if (command === "reply") await reply(args);
 else if (command === "skills") {
   const sub = args._[0];

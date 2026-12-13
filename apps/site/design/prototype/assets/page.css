@@ -1,6 +1,14 @@
 /* The prototype's own layer (prototype.json › layer): layout only, so the page fills the window and the comment
    control's corner is the window's corner. Values are sizes and positions; no colour, type, border or shadow. */
-.pu-page { height: 100%; }
-.pu-body { height: 100%; margin: 0; }
-/* the row that holds the comment control and its messages sticks to the window's bottom edge as the page scrolls */
-.pu-corner { position: sticky; inset-block-end: 0; z-index: 10; }
+/* the window holds the prototype's header row and, under it, the screen, which scrolls on its own: a scroll bar the
+   system always shows runs under the corner control instead of pushing the fixed corner (and the control in it) away
+   from the window's edge, and the screen's height is what a panel beside the page may fill (container size) */
+.pu-page { height: 100%; overflow: hidden; }
+.pu-body { display: flex; flex-direction: column; height: 100%; margin: 0; overflow: hidden; }
+.pu-page .pu-screen { flex: 1 1 auto; min-height: 0; overflow-y: auto; container-type: size; }
+/* the row that holds the comment control and its messages floats at the window's bottom-right corner: it takes no
+   room in the page, so a message or hint arriving or leaving never moves the page (FR-036) */
+.pu-corner { position: fixed; inset-block-end: 0; inset-inline-end: 0; z-index: 10; max-width: 100%; }
+/* the page starts at the top of the window (the document's desk leaves room under the sheet, clear of the corner and
+   of the prototype bar), so room added under it (cards reaching past its end) never moves it */
+.pu-page .pu-main { justify-content: flex-start; }

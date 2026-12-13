@@ -1,6 +1,6 @@
-export const VERSION = "1.1.0";
+export const VERSION = "1.2.0";
 /** The day this version was made (set with the version): Pipeup says so, once, in the console when it is over a year old. */
-export const BUILT = "2026-11-25";
+export const BUILT = "2026-12-13";
 
 export { PipeupDocument, UnsavedChangeError, type Listener, type OpenOptions } from "./document";
 export {
@@ -40,3 +40,5 @@ export {
   type Animal,
 } from "./model/animals";
 export type { Anchor, Comment, OpBody, SignedOp, Thread } from "./model/types";
+
+export { fingerprint } from "./util/encoding";
