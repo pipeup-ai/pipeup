@@ -18,7 +18,7 @@ The first run starts when `.github/workflows/cloud-readiness.yml` or this docume
 Download `pipeup-cloud-review` from the successful Cloud readiness run, unzip the GitHub artifact, then extract `pipeup-cloud-review.tar.gz` into a new folder. It contains:
 
 - `machine.json`: the actual runner and exact source commit.
-- `site/`: the built Pipeup website and demos.
+- `site/`: the built Pipeup website and demos, with the separate design catalogue omitted to keep the packet small. Links under `/design/` are not included; use `/extension-test.html` or the Try pages for the baseline product review.
 - `extensions/`: Chromium, Firefox and Safari web-extension ZIP files.
 
 For a browser review, serve the extracted `site/` folder with any static server, for example `python3 -m http.server --directory site 4309`, then open `http://localhost:4309/`. This serves the cloud-built files; it does not build or develop Pipeup locally. For Chromium, extract its ZIP and load it unpacked in a separate test profile. The Safari web-extension ZIP is not a signed Mac app or evidence of native Safari installation/UI testing.

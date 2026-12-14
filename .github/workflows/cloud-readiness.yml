@@ -74,7 +74,7 @@ jobs:
           cp apps/extension/dist/*.zip "$review_dir/extensions/"
           cp "$RUNNER_TEMP/pipeup-machine.json" "$review_dir/machine.json"
           cp docs/cloud-readiness.md "$review_dir/README.md"
-          tar -czf "$RUNNER_TEMP/pipeup-cloud-review.tar.gz" -C "$review_dir" .
+          tar --exclude="./site/design" -czf "$RUNNER_TEMP/pipeup-cloud-review.tar.gz" -C "$review_dir" .
           python3 - <<'PY'
           import os
           from pathlib import Path
