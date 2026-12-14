@@ -1,0 +1,104 @@
+name: Cloud readiness
+
+# The branch push starts the first trial. Manual dispatch becomes available after
+# this workflow is registered on the default branch; no merge is needed to trial it.
+on:
+  push:
+    branches: ["cloud/readiness-*"]
+    paths:
+      - .github/workflows/cloud-readiness.yml
+      - docs/cloud-readiness.md
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloud-readiness-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  review-bundle:
+    if: github.repository == 'pipeup-ai/pipeup'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            libs/ts/pipeup/package-lock.json
+            libs/ts/addons/package-lock.json
+            apps/extension/package-lock.json
+      - name: Record the actual cloud worker
+        run: |
+          node --input-type=module <<'JS'
+          import os from 'node:os';
+          import fs from 'node:fs';
+          const machine = {
+            commit: process.env.GITHUB_SHA,
+            branch: process.env.GITHUB_REF_NAME,
+            runner: process.env.RUNNER_NAME,
+            platform: os.platform(),
+            architecture: os.arch(),
+            logicalCpus: os.cpus().length,
+            memoryGiB: +(os.totalmem() / 2 ** 30).toFixed(2),
+            node: process.version,
+            apiCalls: 0,
+            smsEnabled: false
+          };
+          fs.writeFileSync(`${process.env.RUNNER_TEMP}/pipeup-machine.json`, JSON.stringify(machine, null, 2));
+          console.log(JSON.stringify(machine, null, 2));
+          JS
+          df -h .
+      - name: Build core
+        working-directory: libs/ts/pipeup
+        run: npm ci && npm run build
+      - name: Build add-ons
+        working-directory: libs/ts/addons
+        run: npm ci && npm run build
+      - name: Package browser extensions
+        working-directory: apps/extension
+        run: npm ci && npm run build
+      - name: Build the review website
+        run: apps/site/build.sh --no-lib-build
+      - name: Assemble a bounded review artifact
+        run: |
+          review_dir="$RUNNER_TEMP/pipeup-review"
+          mkdir -p "$review_dir/site" "$review_dir/extensions"
+          cp -R apps/site/_site/. "$review_dir/site/"
+          cp apps/extension/dist/*.zip "$review_dir/extensions/"
+          cp "$RUNNER_TEMP/pipeup-machine.json" "$review_dir/machine.json"
+          cp docs/cloud-readiness.md "$review_dir/README.md"
+          tar --exclude="./site/design" -czf "$RUNNER_TEMP/pipeup-cloud-review.tar.gz" -C "$review_dir" .
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          archive = Path(os.environ['RUNNER_TEMP']) / 'pipeup-cloud-review.tar.gz'
+          size = archive.stat().st_size
+          if size > 20 * 1024 * 1024:
+              raise SystemExit(f'Review bundle exceeds the 20 MiB pilot limit: {size} bytes')
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              summary.write(f'## Cloud readiness bundle\n\nCommit: `{os.environ["GITHUB_SHA"]}`\n\n')
+              summary.write(f'Archive: {size / 1024 / 1024:.2f} MiB; retention: 2 days.\n\n')
+              summary.write('No model API calls, SMS, native Safari UI tests, release or production deployment.\n\n')
+              summary.write('The existing **CI** workflow runs core, add-on and extension checks separately. Both workflows must pass.\n')
+          PY
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: pipeup-cloud-review
+          path: ${{ runner.temp }}/pipeup-cloud-review.tar.gz
+          if-no-files-found: error
+          retention-days: 2
+      - name: Preserve worker information on failure
+        if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: pipeup-cloud-readiness-diagnostics
+          path: ${{ runner.temp }}/pipeup-machine.json
+          if-no-files-found: ignore
+          retention-days: 2
